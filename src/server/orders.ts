@@ -183,8 +183,36 @@ export async function markOrderPaid(args: {
 
   if (!updated) return false; // already processed
 
-  await sendOrderEmails(updated, await getOrderItems(updated.id), null);
+  const items = await getOrderItems(updated.id);
+  if (updated.userId) await removeBoughtItemsFromAccountCart(updated.userId, items);
+  await sendOrderEmails(updated, items, null);
   return true;
+}
+
+/**
+ * Takes the bought products out of a signed-in shopper's saved cart. The confirmation page
+ * empties the browser's cart, but AccountSync then reloads the account's copy, which would
+ * otherwise bring the paid items straight back.
+ */
+export async function removeBoughtItemsFromAccountCart(userId: string, items: Pick<OrderItem, "productSlug">[]) {
+  try {
+    const bought = new Set(items.map((item) => item.productSlug));
+    const [row] = await db()
+      .select({ cart: schema.shoppingLists.cart })
+      .from(schema.shoppingLists)
+      .where(eq(schema.shoppingLists.userId, userId))
+      .limit(1);
+    if (!row) return;
+    const remaining = row.cart.filter((line) => !bought.has(line.slug));
+    if (remaining.length === row.cart.length) return;
+    await db()
+      .update(schema.shoppingLists)
+      .set({ cart: remaining, updatedAt: new Date() })
+      .where(eq(schema.shoppingLists.userId, userId));
+  } catch (error) {
+    // The order is already safe; a stale cart is only an inconvenience.
+    console.error("[orders] could not clear the account cart after an order:", error);
+  }
 }
 
 /** Abandoned or failed card checkout. */

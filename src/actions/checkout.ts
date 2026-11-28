@@ -7,7 +7,14 @@ import { sendOrderEmails } from "@/server/email";
 import { appUrl, config } from "@/server/env";
 import { safeAction, type ActionResult } from "@/server/action-utils";
 import type { Order } from "@/server/db/schema";
-import { cancelPendingOrder, CheckoutError, createOrder, orderAccessUrl, priceCart } from "@/server/orders";
+import {
+  cancelPendingOrder,
+  CheckoutError,
+  createOrder,
+  orderAccessUrl,
+  priceCart,
+  removeBoughtItemsFromAccountCart,
+} from "@/server/orders";
 import { clientIp, rateLimit } from "@/server/security";
 import { stripe } from "@/server/stripe";
 import { checkoutSchema, fieldErrors } from "@/server/validation";
@@ -65,6 +72,7 @@ export async function placeOrder(input: unknown): Promise<ActionResult<{ redirec
     const confirmationUrl = orderAccessUrl(accessToken);
 
     if (data.payment === "bank") {
+      if (user) await removeBoughtItemsFromAccountCart(user.id, items);
       await sendOrderEmails(order, items, confirmationUrl);
       return { ok: true, redirectUrl: `/order-confirmation?order=${encodeURIComponent(accessToken)}` };
     }
