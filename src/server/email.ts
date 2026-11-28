@@ -264,7 +264,7 @@ export async function sendOrderEmails(order: Order, items: OrderItem[], accessUr
       preheader: bank
         ? `Order ${order.number}: please pay ${money(order.totalCents)} by bank transfer.`
         : `We received your payment of ${money(order.totalCents)} for order ${order.number}.`,
-      badge: bank ? ["Awaiting payment", "amber"] : ["Payment received", "green"],
+      badge: bank ? ["Awaiting payment", "amber"] : ["Payment Successful", "green"],
     },
   );
 
