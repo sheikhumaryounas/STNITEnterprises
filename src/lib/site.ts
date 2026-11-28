@@ -14,7 +14,7 @@ export const site = {
   contact: {
     phone: "+1 (727) 334-6180",
     phoneHref: "tel:+17273346180",
-    salesEmail: "sales@stnitenterprise.com",
+    salesEmail: "sale@stnitenterprise.com",
     supportEmail: "stn@stnitenterprise.com",
     addressLines: ["7901 4th St N # 17149", "St. Petersburg, FL 33702"],
     mapQuery: "7901 4th St N, St. Petersburg, FL 33702",
