@@ -1,4 +1,5 @@
 import "server-only";
+import { getProduct } from "@/lib/catalog";
 import { formatPrice, site } from "@/lib/site";
 import { appUrl, config, isProduction } from "@/server/env";
 import { escapeHtml as e, singleLine } from "@/server/security";
@@ -48,20 +49,84 @@ export async function sendEmail(mail: Mail): Promise<boolean> {
 
 // ---------- layout ----------
 
-function layout(title: string, body: string): string {
-  return `<!doctype html><html><body style="margin:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#121417">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:12px">
-<tr><td style="padding:24px 28px;border-bottom:1px solid #e5e7eb"><strong style="font-size:18px">${e(site.name)}</strong></td></tr>
-<tr><td style="padding:28px"><h1 style="margin:0 0 16px;font-size:22px">${e(title)}</h1>${body}</td></tr>
-<tr><td style="padding:20px 28px;border-top:1px solid #e5e7eb;font-size:13px;color:#6b7280">
-${e(site.legalName)} · ${e(site.contact.phone)} · ${e(site.contact.salesEmail)}</td></tr>
-</table></td></tr></table></body></html>`;
+// Email clients ignore stylesheets, so everything is inline styles on tables.
+const C = {
+  brand: "#43B02A",
+  brandDark: "#2f7d1d",
+  brandSoft: "#eef8ea",
+  ink: "#111418",
+  muted: "#5a6169",
+  line: "#e5e7eb",
+  canvas: "#f3f4f6",
+  amberSoft: "#fff6e0",
+  amberInk: "#8a5a00",
+  blueSoft: "#e8f1fd",
+  blueInk: "#1d4f91",
+};
+const FONT = `-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif`;
+
+type Tone = "green" | "amber" | "blue";
+const toneColors: Record<Tone, [bg: string, ink: string]> = {
+  green: [C.brandSoft, C.brandDark],
+  amber: [C.amberSoft, C.amberInk],
+  blue: [C.blueSoft, C.blueInk],
+};
+
+function badge(label: string, tone: Tone): string {
+  const [bg, ink] = toneColors[tone];
+  return `<span style="display:inline-block;padding:5px 12px;border-radius:999px;background:${bg};color:${ink};font-size:13px;font-weight:700">${e(label)}</span>`;
 }
 
-const p = (html: string) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.5">${html}</p>`;
+function layout(title: string, body: string, opts: { preheader?: string; badge?: [string, Tone] } = {}): string {
+  const base = appUrl();
+  const contact = site.contact;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${e(title)}</title></head>
+<body style="margin:0;padding:0;background:${C.canvas};font-family:${FONT};color:${C.ink};-webkit-font-smoothing:antialiased">
+${opts.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${e(opts.preheader)}</div>` : ""}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.canvas}"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid ${C.line};border-radius:16px;overflow:hidden">
+<tr><td style="height:5px;background:${C.brand};font-size:0;line-height:0">&nbsp;</td></tr>
+<tr><td style="padding:26px 32px 6px"><a href="${e(base)}" style="text-decoration:none"><img src="${e(base)}/brand/stn-logo-email.png" width="150" height="66" alt="${e(site.name)}" style="display:block;border:0;outline:none;width:150px;height:auto"></a></td></tr>
+<tr><td style="padding:18px 32px 32px">
+${opts.badge ? `<div style="margin:0 0 12px">${badge(...opts.badge)}</div>` : ""}
+<h1 style="margin:0 0 18px;font-size:24px;line-height:1.3;font-weight:700;color:${C.ink}">${e(title)}</h1>
+${body}
+</td></tr>
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px"><tr><td align="center" style="padding:22px 24px 8px;font-size:12px;line-height:1.7;color:${C.muted}">
+<strong style="color:${C.ink}">${e(site.legalName)}</strong><br>
+${contact.addressLines.map((line) => e(line)).join(", ")}<br>
+<a href="${e(contact.phoneHref)}" style="color:${C.muted};text-decoration:none">${e(contact.phone)}</a> · <a href="mailto:${e(contact.salesEmail)}" style="color:${C.muted};text-decoration:none">${e(contact.salesEmail)}</a><br>
+<a href="${e(base)}" style="color:${C.brandDark};text-decoration:none;font-weight:600">Shop</a> · <a href="${e(base)}/contact-us" style="color:${C.brandDark};text-decoration:none;font-weight:600">Contact</a> · <a href="${e(base)}/support/privacy-policy" style="color:${C.brandDark};text-decoration:none;font-weight:600">Privacy</a>
+</td></tr></table>
+</td></tr></table></body></html>`;
+}
+
+const p = (html: string) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:${C.ink}">${html}</p>`;
+
+const heading = (text: string) =>
+  `<p style="margin:28px 0 10px;font-size:16px;font-weight:700;color:${C.ink}">${e(text)}</p>`;
+
+function button(href: string, label: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 4px"><tr><td style="border-radius:999px;background:${C.ink}">
+<a href="${e(href)}" style="display:inline-block;padding:13px 26px;border-radius:999px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none">${e(label)}</a></td></tr></table>`;
+}
+
+function helpBox(): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:28px 0 0;border-top:1px solid ${C.line}"><tr><td style="padding:18px 0 0;font-size:14px;line-height:1.6;color:${C.muted}">
+<strong style="color:${C.ink}">Need help with this order?</strong><br>Reply to this email or call <a href="${e(site.contact.phoneHref)}" style="color:${C.brandDark};font-weight:600;text-decoration:none">${e(site.contact.phone)}</a>. We're happy to help.</td></tr></table>`;
+}
 
 const money = (cents: number) => formatPrice(cents / 100);
+
+/** Big "amount paid / due" panel at the top of an order email. */
+function amountPanel(label: string, order: Order, sub: string, tone: Tone): string {
+  const [bg, ink] = toneColors[tone];
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 8px;background:${bg};border-radius:12px"><tr><td style="padding:18px 20px">
+<div style="font-size:13px;font-weight:600;color:${ink}">${e(label)}</div>
+<div style="margin-top:4px;font-size:30px;line-height:1.2;font-weight:800;color:${C.ink}">${e(money(order.totalCents))} <span style="font-size:14px;font-weight:600;color:${C.muted}">${e(order.currency.toUpperCase())}</span></div>
+<div style="margin-top:6px;font-size:13px;color:${C.muted}">${e(sub)}</div></td></tr></table>`;
+}
 
 function paymentDate(order: Order): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -89,26 +154,53 @@ function paymentRows(order: Order): [string, string][] {
 
 function paymentDetails(order: Order): string {
   const rows = paymentRows(order)
-    .map(
-      ([label, value]) =>
-        `<tr><td style="padding:4px 0;color:#6b7280">${e(label)}</td><td align="right" style="padding:4px 0;font-family:Consolas,Menlo,monospace;word-break:break-all">${e(value)}</td></tr>`,
-    )
+    .map(([label, value], index) => {
+      const border = index === 0 ? "" : `border-top:1px solid ${C.line};`;
+      const mono = label === "Transaction ID" ? "font-family:Consolas,Menlo,monospace;font-size:13px;" : "";
+      return `<tr><td style="${border}padding:10px 0;font-size:14px;color:${C.muted};white-space:nowrap;vertical-align:top">${e(label)}</td>
+<td align="right" style="${border}padding:10px 0 10px 16px;font-size:14px;font-weight:600;color:${C.ink};word-break:break-all;${mono}">${e(value)}</td></tr>`;
+    })
     .join("");
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;margin:0 0 18px;background:#f4f5f7;border-radius:8px;padding:12px 14px">${rows}</table>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${C.line};border-radius:12px"><tr><td style="padding:4px 18px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table></td></tr></table>`;
+}
+
+/** Product photo for the items list. WebP is skipped because Outlook can't show it. */
+function thumbnail(item: OrderItem): string {
+  const src = getProduct(item.productSlug)?.image.src;
+  const box = `width:56px;height:56px;border-radius:10px;border:1px solid ${C.line}`;
+  if (src && /\.(jpe?g|png)$/i.test(src)) {
+    return `<img src="${e(appUrl() + src)}" width="56" height="56" alt="" style="display:block;${box};object-fit:contain;background:#ffffff">`;
+  }
+  return `<div style="${box};background:${C.brandSoft};color:${C.brandDark};font-size:13px;font-weight:800;line-height:56px;text-align:center">STN</div>`;
 }
 
 function itemsTable(items: OrderItem[], order: Order): string {
+  const base = appUrl();
   const rows = items
     .map(
-      (item) =>
-        `<tr><td style="padding:8px 0;border-bottom:1px solid #eee">${e(item.productName)}<br><span style="color:#6b7280;font-size:13px">Part ${e(item.mpn)} · Qty ${item.quantity} × ${e(money(item.unitPriceCents))}</span></td>
-<td align="right" style="padding:8px 0;border-bottom:1px solid #eee;white-space:nowrap">${e(money(item.lineTotalCents))}</td></tr>`,
+      (item) => `<tr>
+<td width="68" style="padding:14px 12px 14px 0;border-bottom:1px solid ${C.line};vertical-align:top">${thumbnail(item)}</td>
+<td style="padding:14px 0;border-bottom:1px solid ${C.line};vertical-align:top">
+<a href="${e(`${base}/product/${item.productSlug}`)}" style="font-size:15px;font-weight:600;line-height:1.4;color:${C.ink};text-decoration:none">${e(item.productName)}</a>
+<div style="margin-top:4px;font-size:13px;color:${C.muted}">Part # ${e(item.mpn)}</div>
+<div style="margin-top:2px;font-size:13px;color:${C.muted}">Qty ${item.quantity} × ${e(money(item.unitPriceCents))}</div></td>
+<td align="right" style="padding:14px 0 14px 12px;border-bottom:1px solid ${C.line};vertical-align:top;white-space:nowrap;font-size:15px;font-weight:600">${e(money(item.lineTotalCents))}</td></tr>`,
     )
     .join("");
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;margin:8px 0 18px">${rows}
-<tr><td style="padding:8px 0">Subtotal</td><td align="right">${e(money(order.subtotalCents))}</td></tr>
-<tr><td style="padding:8px 0">Shipping</td><td align="right">${order.shippingCents === 0 ? "Free" : e(formatPrice(order.shippingCents / 100))}</td></tr>
-<tr><td style="padding:8px 0"><strong>Total</strong></td><td align="right"><strong>${e(formatPrice(order.totalCents / 100))}</strong></td></tr></table>`;
+  const total = (label: string, value: string, strong = false) =>
+    `<tr><td colspan="2" style="padding:${strong ? "12px" : "6px"} 0 0;font-size:${strong ? "17px" : "14px"};${strong ? "font-weight:800" : `color:${C.muted}`}">${e(label)}</td>
+<td align="right" style="padding:${strong ? "12px" : "6px"} 0 0;font-size:${strong ? "17px" : "14px"};${strong ? "font-weight:800" : `color:${C.muted}`};white-space:nowrap">${e(value)}</td></tr>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}
+<tr><td colspan="3" style="height:8px;font-size:0;line-height:0">&nbsp;</td></tr>
+${total("Subtotal", money(order.subtotalCents))}
+${total("Shipping", order.shippingCents === 0 ? "Free" : money(order.shippingCents))}
+${total("Total", money(order.totalCents), true)}</table>`;
+}
+
+function addressCard(title: string, html: string): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.canvas};border-radius:12px"><tr><td style="padding:16px 18px;font-size:14px;line-height:1.6;color:${C.ink}">
+<div style="margin-bottom:4px;font-size:13px;font-weight:700;color:${C.muted}">${e(title)}</div>${html}</td></tr></table>`;
 }
 
 function addressBlock(order: Order): string {
@@ -147,20 +239,33 @@ export async function sendOrderEmails(order: Order, items: OrderItem[], accessUr
 
   const customerIntro = bank
     ? `Thanks for your order. Please pay by bank transfer using the details below and include your order number <strong>${e(order.number)}</strong> as the payment reference. We'll ship as soon as the payment arrives.`
-    : `Thanks for your order. Your payment was received and we're getting your items ready.`;
+    : `Thanks for shopping with us. Your payment went through and we're getting your items ready to ship.`;
 
   const customerHtml = layout(
-    bank ? `Order ${order.number} received` : `Payment receipt · Order ${order.number}`,
-    p(`Hi ${e(order.firstName)},`) +
-      p(customerIntro) +
-      (bank && bankInstructions
-        ? `<pre style="white-space:pre-wrap;background:#f4f5f7;border-radius:8px;padding:14px;font-size:14px">${e(bankInstructions)}</pre>`
-        : "") +
-      (bank ? "" : paymentDetails(order)) +
+    bank ? `Thanks for your order, ${order.firstName}` : `Thank you, ${order.firstName}!`,
+    p(customerIntro) +
+      (bank
+        ? amountPanel("Amount due", order, `Order ${order.number} · Pay by bank transfer`, "amber") +
+          (bankInstructions
+            ? heading("Bank transfer details") +
+              `<div style="white-space:pre-wrap;background:${C.canvas};border-radius:12px;padding:16px 18px;font-size:14px;line-height:1.6">${e(bankInstructions)}</div>`
+            : "")
+        : amountPanel("Amount paid", order, `${paymentDate(order)} · Card (Stripe)`, "green")) +
+      heading("Order summary") +
       itemsTable(items, order) +
-      p(`<strong>Shipping to</strong><br>${addressBlock(order)}`) +
-      (accessUrl ? p(`<a href="${e(accessUrl)}">View your order</a>`) : "") +
-      p(`Questions? Reply to this email or call ${e(site.contact.phone)}.`),
+      heading("Payment details") +
+      paymentDetails(order) +
+      heading("Delivery") +
+      addressCard("Shipping to", addressBlock(order)) +
+      p(`<span style="display:block;margin-top:10px;font-size:13px;color:${C.muted}">${e(site.shipping.estimate)}. We'll email you the tracking number when it ships.</span>`) +
+      button(accessUrl ?? appUrl(), accessUrl ? "View your order" : "Continue shopping") +
+      helpBox(),
+    {
+      preheader: bank
+        ? `Order ${order.number}: please pay ${money(order.totalCents)} by bank transfer.`
+        : `We received your payment of ${money(order.totalCents)} for order ${order.number}.`,
+      badge: bank ? ["Awaiting payment", "amber"] : ["Payment received", "green"],
+    },
   );
 
   await sendEmail({
@@ -178,13 +283,21 @@ export async function sendOrderEmails(order: Order, items: OrderItem[], accessUr
     subject: `New order ${order.number} · ${formatPrice(order.totalCents / 100)} · ${bank ? "awaiting bank transfer" : "PAID"}`,
     html: layout(
       `New order ${order.number}`,
-      p(`<strong>Status:</strong> ${bank ? "Awaiting bank transfer" : "Paid by card"}`) +
-        p(`<strong>Customer:</strong> ${e(order.firstName)} ${e(order.lastName)} · ${e(order.email)} · ${e(order.phone)}`) +
-        paymentDetails(order) +
+      amountPanel(bank ? "Awaiting bank transfer" : "Paid by card", order, paymentDate(order), bank ? "amber" : "green") +
+        heading("Customer") +
+        addressCard(
+          "Contact",
+          `${e(order.firstName)} ${e(order.lastName)}<br><a href="mailto:${e(order.email)}" style="color:${C.brandDark};text-decoration:none">${e(order.email)}</a><br>${e(order.phone)}`,
+        ) +
+        `<div style="height:10px"></div>` +
+        addressCard("Ship to", addressBlock(order)) +
+        (order.notes ? heading("Customer notes") + p(e(order.notes)) : "") +
+        heading("Items") +
         itemsTable(items, order) +
-        p(`<strong>Ship to</strong><br>${addressBlock(order)}`) +
-        (order.notes ? p(`<strong>Notes:</strong> ${e(order.notes)}`) : "") +
-        p(`<a href="${e(adminUrl)}">Open in admin</a>`),
+        heading("Payment details") +
+        paymentDetails(order) +
+        button(adminUrl, "Open in admin"),
+      { preheader: `${order.firstName} ${order.lastName} · ${money(order.totalCents)}`, badge: bank ? ["Awaiting payment", "amber"] : ["Paid", "green"] },
     ),
     text: `New order ${order.number}\n${order.firstName} ${order.lastName} <${order.email}> ${order.phone}\n\n${paymentText(order)}\n\n${itemsText(items, order)}\n\n${adminUrl}`,
   });
@@ -197,11 +310,13 @@ export async function sendShippedEmail(order: Order) {
     replyTo: site.contact.salesEmail,
     subject: `Your order ${order.number} has shipped`,
     html: layout(
-      `Order ${order.number} shipped`,
-      p(`Hi ${e(order.firstName)},`) +
-        p("Good news: your order is on its way.") +
-        (tracking ? p(`<strong>Tracking:</strong> ${e(tracking)}`) : "") +
-        p(`Questions? Reply to this email or call ${e(site.contact.phone)}.`),
+      `Your order is on its way`,
+      p(`Hi ${e(order.firstName)}, good news: order <strong>${e(order.number)}</strong> has shipped.`) +
+        (tracking ? addressCard("Tracking number", `<span style="font-size:16px;font-weight:700">${e(tracking)}</span>`) : "") +
+        `<div style="height:10px"></div>` +
+        addressCard("Shipping to", addressBlock(order)) +
+        helpBox(),
+      { preheader: tracking ? `Tracking: ${tracking}` : `Order ${order.number} has shipped.`, badge: ["Shipped", "blue"] },
     ),
     text: `Hi ${order.firstName},\n\nYour order ${order.number} has shipped.${tracking ? `\nTracking: ${tracking}` : ""}`,
   });
