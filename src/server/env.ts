@@ -24,8 +24,15 @@ export const isProduction = process.env.NODE_ENV === "production";
 
 /** Public base URL, used for links in emails and Stripe redirects. Never taken from the request Host header. */
 export function appUrl(): string {
-  const url = read("APP_URL") ?? (isProduction ? site.url : "http://localhost:3000");
-  return url.replace(/\/+$/, "");
+  const configured = read("APP_URL");
+  if (!isProduction) return (configured ?? "http://localhost:3000").replace(/\/+$/, "");
+  // Production must send customers (Stripe redirects, email links, Google sign-in) to the public
+  // https site. A localhost or plain-http APP_URL, e.g. copied from .env.example, would strand them.
+  if (configured && (!configured.startsWith("https://") || /\/\/(localhost|127\.|0\.0\.0\.0)/.test(configured))) {
+    console.error(`[env] Ignoring APP_URL=${configured} in production; using ${site.url}. Set APP_URL to the public https URL.`);
+    return site.url.replace(/\/+$/, "");
+  }
+  return (configured ?? site.url).replace(/\/+$/, "");
 }
 
 export const config = {
