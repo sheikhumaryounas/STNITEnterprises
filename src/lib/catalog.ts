@@ -3,7 +3,7 @@
  *
  * Category and brand structure follows the client's site specification (STNIT_content.pdf).
  * Product photos come from the client's current website; categories without photos use
- * placeholder illustrations (public/images/catalog/*.webp, drawn for this demo).
+ * placeholder illustrations (public/images/catalog/*.jpg, drawn for this demo).
  * Every product, price, stock level and specification below is
  * placeholder data. Replace with the client's real catalogue before launch.
  */
@@ -12,29 +12,29 @@ export type ProductImage = { src: string };
 
 const img = {
   // Client photos
-  cacheMemory: { src: "/images/catalog/cache-memory.webp" },
-  xeon: { src: "/images/catalog/xeon.webp" },
-  xeonAlt: { src: "/images/catalog/xeon-tile.webp" },
-  adaptor: { src: "/images/catalog/adaptor.webp" },
-  printer: { src: "/images/catalog/printer.webp" },
-  inverter: { src: "/images/catalog/inverter.webp" },
-  elitebook: { src: "/images/catalog/elitebook.webp" },
-  spectre: { src: "/images/catalog/spectre.webp" },
-  speakers: { src: "/images/catalog/speakers.webp" },
-  converter: { src: "/images/catalog/converter.webp" },
-  board: { src: "/images/catalog/board.webp" },
+  cacheMemory: { src: "/images/catalog/cache-memory.jpg" },
+  xeon: { src: "/images/catalog/xeon.jpg" },
+  xeonAlt: { src: "/images/catalog/xeon-tile.jpg" },
+  adaptor: { src: "/images/catalog/adaptor.jpg" },
+  printer: { src: "/images/catalog/printer.jpg" },
+  inverter: { src: "/images/catalog/inverter.jpg" },
+  elitebook: { src: "/images/catalog/elitebook.jpg" },
+  spectre: { src: "/images/catalog/spectre.jpg" },
+  speakers: { src: "/images/catalog/speakers.jpg" },
+  converter: { src: "/images/catalog/converter.jpg" },
+  board: { src: "/images/catalog/board.jpg" },
   // Placeholder illustrations: only for products without a manufacturer photo yet
   // (manufacturer photos live in /public/images/products, named by part number).
-  hdd: { src: "/images/catalog/hdd.webp" },
-  ssd: { src: "/images/catalog/ssd.webp" },
-  ram: { src: "/images/catalog/ram.webp" },
-  motherboard: { src: "/images/catalog/motherboard.webp" },
-  server: { src: "/images/catalog/server.webp" },
-  switch: { src: "/images/catalog/switch.webp" },
-  router: { src: "/images/catalog/router.webp" },
-  nas: { src: "/images/catalog/nas.webp" },
-  san: { src: "/images/catalog/san.webp" },
-  psu: { src: "/images/catalog/psu.webp" },
+  hdd: { src: "/images/catalog/hdd.jpg" },
+  ssd: { src: "/images/catalog/ssd.jpg" },
+  ram: { src: "/images/catalog/ram.jpg" },
+  motherboard: { src: "/images/catalog/motherboard.jpg" },
+  server: { src: "/images/catalog/server.jpg" },
+  switch: { src: "/images/catalog/switch.jpg" },
+  router: { src: "/images/catalog/router.jpg" },
+  nas: { src: "/images/catalog/nas.jpg" },
+  san: { src: "/images/catalog/san.jpg" },
+  psu: { src: "/images/catalog/psu.jpg" },
 } satisfies Record<string, ProductImage>;
 
 // ---------------------------------------------------------------------------
@@ -133,7 +133,7 @@ export const categories: Category[] = [
     name: "Storage Arrays",
     short: "Storage",
     description: "NAS systems and SAN storage arrays for backup, file sharing and virtualisation.",
-    image: { src: "/images/products/rs1221-plus.webp" },
+    image: { src: "/images/products/rs1221-plus.jpg" },
     children: [
       { slug: "nas", name: "NAS Systems" },
       { slug: "san", name: "SAN Storage" },
@@ -366,9 +366,9 @@ export const products: Product[] = [
       specs: [["Continuous output", "2000W"], ["Input", "12V DC"], ["Output", "120V AC"], ["Protection", "Overload, thermal"]] },
   ]),
   ...inCategory("storage-arrays", "STO", [
-    { name: "Synology DiskStation DS920+ 4-Bay NAS", brand: "synology", mpn: "DS920+", child: "nas", image: { src: "/images/products/ds920-plus.webp" }, price: 549, condition: "New", summary: "Four-bay NAS for file sharing, backup and surveillance in small offices.", featured: true,
+    { name: "Synology DiskStation DS920+ 4-Bay NAS", brand: "synology", mpn: "DS920+", child: "nas", image: { src: "/images/products/ds920-plus.jpg" }, price: 549, condition: "New", summary: "Four-bay NAS for file sharing, backup and surveillance in small offices.", featured: true,
       specs: [["Drive bays", "4 × 3.5/2.5-inch"], ["Memory", "4GB (expandable)"], ["Network", "2 × 1GbE"], ["Drives", "Not included"]] },
-    { name: "Synology RackStation RS1221+ 8-Bay Rack NAS", brand: "synology", mpn: "RS1221+", child: "nas", image: { src: "/images/products/rs1221-plus.webp" }, price: 1099, condition: "New", stock: "low", summary: "Eight-bay 2U rack NAS for growing businesses.",
+    { name: "Synology RackStation RS1221+ 8-Bay Rack NAS", brand: "synology", mpn: "RS1221+", child: "nas", image: { src: "/images/products/rs1221-plus.jpg" }, price: 1099, condition: "New", stock: "low", summary: "Eight-bay 2U rack NAS for growing businesses.",
       specs: [["Drive bays", "8 × 3.5/2.5-inch"], ["Memory", "4GB (expandable)"], ["Network", "4 × 1GbE"], ["Form factor", "2U rack"]] },
     { name: "Dell PowerVault ME4012 SAN Storage Array", brand: "dell", mpn: "ME4012", child: "san", image: img.san, price: 3499, condition: "Refurbished", stock: "low", summary: "12-bay SAN array with dual controllers for shared virtualisation storage.",
       specs: [["Drive bays", "12 × 3.5-inch"], ["Controllers", "Dual, active/active"], ["Host interface", "12Gb SAS / 16Gb FC / iSCSI"], ["Form factor", "2U rack"]] },
