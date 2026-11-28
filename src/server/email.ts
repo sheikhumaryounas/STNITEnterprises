@@ -61,15 +61,52 @@ ${e(site.legalName)} · ${e(site.contact.phone)} · ${e(site.contact.salesEmail)
 
 const p = (html: string) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.5">${html}</p>`;
 
+const money = (cents: number) => formatPrice(cents / 100);
+
+function paymentDate(order: Order): string {
+  return new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "America/New_York",
+    timeZoneName: "short",
+  }).format(order.paidAt ?? order.createdAt);
+}
+
+/** Receipt facts: order number, date, method and the Stripe transaction ID. */
+function paymentRows(order: Order): [string, string][] {
+  const card = order.paymentMethod === "card";
+  return [
+    ["Order number", order.number],
+    [card ? "Payment date" : "Order date", paymentDate(order)],
+    ["Payment method", card ? "Card (Stripe)" : "Bank transfer"],
+    ...(order.stripePaymentIntentId ? [["Transaction ID", order.stripePaymentIntentId] as [string, string]] : []),
+    ["Amount", `${money(order.totalCents)} ${order.currency.toUpperCase()}`],
+  ];
+}
+
+function paymentDetails(order: Order): string {
+  const rows = paymentRows(order)
+    .map(
+      ([label, value]) =>
+        `<tr><td style="padding:4px 0;color:#6b7280">${e(label)}</td><td align="right" style="padding:4px 0;font-family:Consolas,Menlo,monospace;word-break:break-all">${e(value)}</td></tr>`,
+    )
+    .join("");
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;margin:0 0 18px;background:#f4f5f7;border-radius:8px;padding:12px 14px">${rows}</table>`;
+}
+
 function itemsTable(items: OrderItem[], order: Order): string {
   const rows = items
     .map(
       (item) =>
-        `<tr><td style="padding:8px 0;border-bottom:1px solid #eee">${e(item.productName)}<br><span style="color:#6b7280;font-size:13px">${e(item.mpn)} × ${item.quantity}</span></td>
-<td align="right" style="padding:8px 0;border-bottom:1px solid #eee;white-space:nowrap">${e(formatPrice(item.lineTotalCents / 100))}</td></tr>`,
+        `<tr><td style="padding:8px 0;border-bottom:1px solid #eee">${e(item.productName)}<br><span style="color:#6b7280;font-size:13px">Part ${e(item.mpn)} · Qty ${item.quantity} × ${e(money(item.unitPriceCents))}</span></td>
+<td align="right" style="padding:8px 0;border-bottom:1px solid #eee;white-space:nowrap">${e(money(item.lineTotalCents))}</td></tr>`,
     )
     .join("");
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;margin:8px 0 18px">${rows}
+<tr><td style="padding:8px 0">Subtotal</td><td align="right">${e(money(order.subtotalCents))}</td></tr>
 <tr><td style="padding:8px 0">Shipping</td><td align="right">${order.shippingCents === 0 ? "Free" : e(formatPrice(order.shippingCents / 100))}</td></tr>
 <tr><td style="padding:8px 0"><strong>Total</strong></td><td align="right"><strong>${e(formatPrice(order.totalCents / 100))}</strong></td></tr></table>`;
 }
@@ -89,9 +126,17 @@ function addressBlock(order: Order): string {
 
 function itemsText(items: OrderItem[], order: Order): string {
   return [
-    ...items.map((item) => `- ${item.productName} (${item.mpn}) x ${item.quantity}: ${formatPrice(item.lineTotalCents / 100)}`),
-    `Total: ${formatPrice(order.totalCents / 100)}`,
+    ...items.map((item) => `- ${item.productName} (${item.mpn}) x ${item.quantity} @ ${money(item.unitPriceCents)}: ${money(item.lineTotalCents)}`),
+    `Subtotal: ${money(order.subtotalCents)}`,
+    `Shipping: ${order.shippingCents === 0 ? "Free" : money(order.shippingCents)}`,
+    `Total: ${money(order.totalCents)}`,
   ].join("\n");
+}
+
+function paymentText(order: Order): string {
+  return paymentRows(order)
+    .map(([label, value]) => `${label}: ${value}`)
+    .join("\n");
 }
 
 // ---------- order emails ----------
@@ -105,12 +150,13 @@ export async function sendOrderEmails(order: Order, items: OrderItem[], accessUr
     : `Thanks for your order. Your payment was received and we're getting your items ready.`;
 
   const customerHtml = layout(
-    `Order ${order.number} ${bank ? "received" : "confirmed"}`,
+    bank ? `Order ${order.number} received` : `Payment receipt · Order ${order.number}`,
     p(`Hi ${e(order.firstName)},`) +
       p(customerIntro) +
       (bank && bankInstructions
         ? `<pre style="white-space:pre-wrap;background:#f4f5f7;border-radius:8px;padding:14px;font-size:14px">${e(bankInstructions)}</pre>`
         : "") +
+      (bank ? "" : paymentDetails(order)) +
       itemsTable(items, order) +
       p(`<strong>Shipping to</strong><br>${addressBlock(order)}`) +
       (accessUrl ? p(`<a href="${e(accessUrl)}">View your order</a>`) : "") +
@@ -120,9 +166,9 @@ export async function sendOrderEmails(order: Order, items: OrderItem[], accessUr
   await sendEmail({
     to: order.email,
     replyTo: site.contact.salesEmail,
-    subject: `Your ${site.name} order ${order.number}`,
+    subject: bank ? `Your ${site.name} order ${order.number}` : `Receipt for your ${site.name} order ${order.number}`,
     html: customerHtml,
-    text: `Hi ${order.firstName},\n\n${bank ? `Please pay by bank transfer using reference ${order.number}.\n\n${bankInstructions ?? ""}` : "Your payment was received."}\n\n${itemsText(items, order)}\n\n${accessUrl ?? ""}`,
+    text: `Hi ${order.firstName},\n\n${bank ? `Please pay by bank transfer using reference ${order.number}.\n\n${bankInstructions ?? ""}` : `Your payment was received.\n\n${paymentText(order)}`}\n\n${itemsText(items, order)}\n\n${accessUrl ?? ""}`,
   });
 
   const adminUrl = `${appUrl()}/admin/orders/${order.id}`;
@@ -134,12 +180,13 @@ export async function sendOrderEmails(order: Order, items: OrderItem[], accessUr
       `New order ${order.number}`,
       p(`<strong>Status:</strong> ${bank ? "Awaiting bank transfer" : "Paid by card"}`) +
         p(`<strong>Customer:</strong> ${e(order.firstName)} ${e(order.lastName)} · ${e(order.email)} · ${e(order.phone)}`) +
+        paymentDetails(order) +
         itemsTable(items, order) +
         p(`<strong>Ship to</strong><br>${addressBlock(order)}`) +
         (order.notes ? p(`<strong>Notes:</strong> ${e(order.notes)}`) : "") +
         p(`<a href="${e(adminUrl)}">Open in admin</a>`),
     ),
-    text: `New order ${order.number}\n${order.firstName} ${order.lastName} <${order.email}> ${order.phone}\n\n${itemsText(items, order)}\n\n${adminUrl}`,
+    text: `New order ${order.number}\n${order.firstName} ${order.lastName} <${order.email}> ${order.phone}\n\n${paymentText(order)}\n\n${itemsText(items, order)}\n\n${adminUrl}`,
   });
 }
 
