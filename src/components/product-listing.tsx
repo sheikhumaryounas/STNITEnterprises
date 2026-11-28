@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { ProductGrid } from "@/components/product-card";
+import { Select, type SelectOption } from "@/components/select";
 import { brandName, childName, discountPercent, getCategory, type Product } from "@/lib/catalog";
 import { formatPrice } from "@/lib/site";
 import { btnOutline, btnPrimary } from "@/lib/ui";
@@ -16,6 +17,8 @@ const sortLabels: Record<SortKey, string> = {
   "price-desc": "Price: high to low",
   newest: "Newest",
 };
+
+const sortOptions: SelectOption[] = (Object.keys(sortLabels) as SortKey[]).map((key) => ({ value: key, label: sortLabels[key] }));
 
 const PAGE_SIZE = 12;
 
@@ -419,24 +422,23 @@ export function ProductListing({
               Filters
               {chips.length > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold text-white">{chips.length}</span>}
             </button>
-            <label className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
-              <span className="hidden sm:inline">Sort by</span>
-              <span className="sr-only sm:hidden">Sort by</span>
-              <select
+            <div className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
+              <span id="listing-sort-label" className="sr-only sm:not-sr-only">
+                Sort by
+              </span>
+              <Select
+                id="listing-sort"
+                labelledBy="listing-sort-label"
+                size="pill"
+                className="min-w-44"
                 value={sort}
-                onChange={(event) => {
-                  setSort(event.target.value as SortKey);
+                options={sortOptions}
+                onChange={(next) => {
+                  setSort(next as SortKey);
                   setVisible(PAGE_SIZE);
                 }}
-                className="h-11 rounded-full border border-foreground/25 bg-background pr-8 pl-4 text-[14px] font-medium text-foreground transition-colors duration-150 hover:border-foreground"
-              >
-                {(Object.keys(sortLabels) as SortKey[]).map((key) => (
-                  <option key={key} value={key}>
-                    {sortLabels[key]}
-                  </option>
-                ))}
-              </select>
-            </label>
+              />
+            </div>
           </div>
         </div>
 

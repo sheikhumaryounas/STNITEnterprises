@@ -17,6 +17,7 @@ export function Select({
   onChange,
   labelledBy,
   className = "",
+  size = "field",
 }: {
   id?: string;
   value: string;
@@ -24,7 +25,10 @@ export function Select({
   onChange: (value: string) => void;
   labelledBy?: string;
   className?: string;
+  /** field: full-width form control. pill: compact rounded toolbar control (e.g. "Sort by"), menu aligned right. */
+  size?: "field" | "pill";
 }) {
+  const pill = size === "pill";
   const listId = useId();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -93,7 +97,9 @@ export function Select({
             openAt(selectedIndex);
           }
         }}
-        className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border bg-background px-4 text-left text-base text-foreground transition-[border-color,box-shadow] duration-200 hover:border-foreground/50 focus-visible:border-primary focus-visible:shadow-[0_0_0_3px_var(--color-primary-soft)] focus-visible:outline-none ${
+        className={`flex w-full items-center justify-between gap-3 border bg-background px-4 text-left text-foreground transition-[border-color,box-shadow] duration-200 hover:border-foreground/50 focus-visible:border-primary focus-visible:shadow-[0_0_0_3px_var(--color-primary-soft)] focus-visible:outline-none ${
+          pill ? "min-h-11 rounded-full text-[14px] font-medium" : "min-h-12 rounded-lg text-base"
+        } ${
           open ? "border-primary shadow-[0_0_0_3px_var(--color-primary-soft)]" : "border-foreground/25"
         }`}
       >
@@ -102,7 +108,7 @@ export function Select({
       </button>
 
       <div
-        className={`absolute top-full right-0 left-0 z-50 pt-2 transition-[opacity,translate,visibility] duration-150 ease-out ${
+        className={`absolute top-full right-0 z-50 pt-2 transition-[opacity,translate,visibility] duration-150 ease-out ${pill ? "w-max min-w-full" : "left-0"} ${
           open ? "visible translate-y-0 opacity-100" : "invisible translate-y-1 opacity-0"
         }`}
       >
