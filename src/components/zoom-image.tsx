@@ -8,12 +8,12 @@ import type { ProductImage } from "@/lib/catalog";
  * Product photo that magnifies under the pointer on hover (mouse only). Touch and
  * keyboard users see the normal image; nothing depends on the zoom.
  */
-export function ZoomImage({ image, alt }: { image: ProductImage; alt: string }) {
+export function ZoomImage({ image, alt, className = "" }: { image: ProductImage; alt: string; className?: string }) {
   const [origin, setOrigin] = useState<string | null>(null);
 
   return (
     <div
-      className="relative aspect-square overflow-hidden rounded-2xl bg-surface md:cursor-zoom-in"
+      className={`relative aspect-square w-full overflow-hidden rounded-2xl bg-surface md:cursor-zoom-in ${className}`}
       onPointerMove={(event) => {
         if (event.pointerType !== "mouse") return;
         const rect = event.currentTarget.getBoundingClientRect();
