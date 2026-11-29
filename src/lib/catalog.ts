@@ -89,10 +89,12 @@ export const categories: Category[] = [
 // ---------------------------------------------------------------------------
 
 /**
- * `logo`: monochrome SVG in /public/brands (Simple Icons artwork, viewBox cropped to the mark;
- * the trademarks belong to their owners). `wordmark`: the logo spells the name, so it is shown
- * on its own; symbol-only logos are shown with the name beside them. `color`: the brand's logo
- * colour (Simple Icons brand hex; Synology uses its dark wordmark colour instead of the light grey).
+ * `logo`: SVG in /public/brands, used as a mask (only its shape matters), viewBox cropped to the
+ * mark; the trademarks belong to their owners. Sources: Simple Icons for most; TRENDnet and Micron
+ * from their own websites; Arista and SK hynix from Worldvectorlogo; Infinera traced from its
+ * official 300dpi logo. `wordmark`: the logo spells the name, so it is shown on its own;
+ * symbol-only logos are shown with the name beside them. `color`: the brand's logo colour (Simple
+ * Icons brand hex where available; Synology uses its dark wordmark colour instead of the light grey).
  */
 export type Brand = { slug: string; name: string; featured?: boolean; logo?: string; wordmark?: boolean; color?: string };
 
@@ -105,19 +107,17 @@ export const brands: Brand[] = [
   { slug: "western-digital", name: "Western Digital", featured: true, logo: "/brands/western-digital.svg", color: "#995DFF" },
   { slug: "intel", name: "Intel", logo: "/brands/intel.svg", wordmark: true, color: "#0071C5" },
   { slug: "samsung", name: "Samsung", logo: "/brands/samsung.svg", wordmark: true, color: "#1428A0" },
-  { slug: "kingston", name: "Kingston", logo: "/brands/kingston.svg", color: "#000000" },
   { slug: "supermicro", name: "Supermicro", logo: "/brands/supermicro.svg", wordmark: true, color: "#151F6D" },
   { slug: "synology", name: "Synology", logo: "/brands/synology.svg", wordmark: true, color: "#232323" },
   { slug: "aruba", name: "Aruba", color: "#FF8300" },
-  { slug: "zebra", name: "Zebra", logo: "/brands/zebra.svg", wordmark: true, color: "#000000" },
   { slug: "logitech", name: "Logitech", logo: "/brands/logitech.svg", color: "#00B8FC" },
-  { slug: "trendnet", name: "TRENDnet", color: "#0067B1" },
-  { slug: "juniper", name: "Juniper Networks" },
-  { slug: "arista", name: "Arista" },
-  { slug: "ericsson", name: "Ericsson" },
-  { slug: "infinera", name: "Infinera" },
-  { slug: "sk-hynix", name: "SK hynix" },
-  { slug: "micron", name: "Micron" },
+  { slug: "trendnet", name: "TRENDnet", logo: "/brands/trendnet.svg", wordmark: true, color: "#0067B1" },
+  { slug: "juniper", name: "Juniper Networks", logo: "/brands/juniper.svg", wordmark: true, color: "#84B135" },
+  { slug: "arista", name: "Arista", logo: "/brands/arista.svg", wordmark: true, color: "#003468" },
+  { slug: "ericsson", name: "Ericsson", logo: "/brands/ericsson.svg", color: "#0082F0" },
+  { slug: "infinera", name: "Infinera", logo: "/brands/infinera.svg", wordmark: true, color: "#FE6903" },
+  { slug: "sk-hynix", name: "SK hynix", logo: "/brands/sk-hynix.svg", wordmark: true, color: "#E31837" },
+  { slug: "micron", name: "Micron", logo: "/brands/micron.svg", wordmark: true, color: "#0A0A0A" },
   { slug: "generic", name: "Generic" },
 ];
 
