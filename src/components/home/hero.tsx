@@ -56,9 +56,9 @@ const campaigns: Campaign[] = [
     mpns: ["M393A4K40DB2-CVF", "KSM26RS4/16HDI", "A8711887"],
     theme: {
       tone: "light",
-      base: "#fde68a",
-      gradient: "linear-gradient(125deg, #fef3c7 0%, #fde68a 55%, #fcd34d 100%)",
-      glows: ["#ffffff", "#fbbf24", "#fef9c3"],
+      base: "#e2e8f0",
+      gradient: "linear-gradient(125deg, #f8fafc 0%, #e2e8f0 55%, #cbd5e1 100%)",
+      glows: ["#ffffff", "#94a3b8", "#f1f5f9"],
     },
   },
   {
