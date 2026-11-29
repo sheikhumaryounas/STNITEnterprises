@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Heart, Star } from "lucide-react";
 import { addToCart, removeFromCart, setCartQty, useCart } from "@/lib/cart-store";
 import { brandName, discountPercent, type Product } from "@/lib/catalog";
-import { useReviewStats } from "@/lib/review-stats-store";
+import { preloadReviewStats, useReviewStats } from "@/lib/review-stats-store";
 import { toggleWishlist, useWishlist } from "@/lib/wishlist-store";
 import { PriceStack } from "@/components/price";
 import { ProductImage } from "@/components/product-image";
@@ -80,6 +80,7 @@ export function StockLabel({ product, className = "" }: { product: Product; clas
 
 /** Real average rating and review count; nothing is shown for products without reviews. */
 function CardRating({ slug }: { slug: string }) {
+  preloadReviewStats();
   const stats = useReviewStats(slug);
   if (!stats) return null;
   const [average, count] = stats;

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
 import { ChevronRight, Lock, PenLine, RotateCcw, Star, Truck } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
@@ -23,7 +22,7 @@ import {
 } from "@/lib/catalog";
 import { site } from "@/lib/site";
 import { btnOutline, btnPrimary } from "@/lib/ui";
-import { getReviews, getReviewSummary } from "@/server/reviews";
+import { getReviews, getReviewSummary, prerenderable } from "@/server/reviews";
 
 // Every slug is prerendered by generateStaticParams; a navigation waits for that page instead of
 // showing a loading shell first (no visible fallback to design).
@@ -282,8 +281,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
 
 /** "★ 4.6 · 12 reviews" next to the title; links to the full reviews page. */
 async function RatingLink({ slug }: { slug: string }) {
-  await connection();
-  const summary = await getReviewSummary(slug);
+  const summary = await prerenderable(() => getReviewSummary(slug));
   return (
     <Link
       href={reviewsHref(slug)}
@@ -309,8 +307,9 @@ const PREVIEW_COUNT = 3;
 
 /** Summary plus the latest few reviews, with "Show more" leading to the full reviews page. */
 async function ReviewsPreview({ slug }: { slug: string }) {
-  await connection();
-  const [summary, { reviews }] = await Promise.all([getReviewSummary(slug), getReviews(slug, { limit: PREVIEW_COUNT })]);
+  const [summary, { reviews }] = await prerenderable(() =>
+    Promise.all([getReviewSummary(slug), getReviews(slug, { limit: PREVIEW_COUNT })]),
+  );
 
   if (summary.count === 0) {
     return (
@@ -354,10 +353,9 @@ async function ReviewsPreview({ slug }: { slug: string }) {
  * any, so Google can show review stars in search results. Only real, published reviews.
  */
 async function ProductJsonLd({ slug, base }: { slug: string; base: Record<string, unknown> }) {
-  await connection();
   let data = base;
   try {
-    const [summary, { reviews }] = await Promise.all([getReviewSummary(slug), getReviews(slug, { limit: 5 })]);
+    const [summary, { reviews }] = await prerenderable(() => Promise.all([getReviewSummary(slug), getReviews(slug, { limit: 5 })]));
     if (summary.count > 0) {
       data = {
         ...base,

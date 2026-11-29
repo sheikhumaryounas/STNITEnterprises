@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { connection } from "next/server";
 import { db, schema } from "@/server/db";
 import type { OrderStatus } from "@/server/db/schema";
 
@@ -8,8 +9,9 @@ import type { OrderStatus } from "@/server/db/schema";
  * Product reviews.
  *
  * Public reads are cached and tagged "reviews"; every write calls updateTag("reviews") so the
- * writer sees their change straight away. Callers must be dynamic (after `connection()` or a
- * cookie read) so these never run during the build, when there may be no database.
+ * writer sees their change straight away. Pages that want reviews in their prerendered HTML
+ * wrap the read in `prerenderable()`; other callers must be dynamic (after `connection()` or a
+ * cookie read) so these never run during a build that has no database.
  */
 
 export const REVIEWS_TAG = "reviews";
@@ -43,6 +45,20 @@ export const reviewSorts: { id: ReviewSort; label: string }[] = [
   { id: "highest", label: "Highest rated" },
   { id: "lowest", label: "Lowest rated" },
 ];
+
+/**
+ * Runs cached review reads while the page is prerendered, so the reviews ship inside the page
+ * HTML (and its prefetch) instead of streaming in after a second round trip. If the database
+ * can't be reached then (a build without DATABASE_URL), the read is left to request time.
+ */
+export async function prerenderable<T>(read: () => Promise<T>): Promise<T> {
+  try {
+    return await read();
+  } catch {
+    await connection();
+    return read();
+  }
+}
 
 const published = (slug: string) => and(eq(schema.reviews.productSlug, slug), eq(schema.reviews.status, "published"));
 
