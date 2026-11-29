@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { ProductGrid } from "@/components/product-card";
 import { Select, type SelectOption } from "@/components/select";
-import { brandName, childName, discountPercent, getCategory, type Product } from "@/lib/catalog";
+import { brandName, byPosition, childName, discountPercent, getCategory, type Product } from "@/lib/catalog";
 import { formatPrice } from "@/lib/site";
 import { btnOutline, btnPrimary } from "@/lib/ui";
 
@@ -85,7 +85,10 @@ function applyFilters(list: Product[], f: Filters, byChild: boolean, skip?: keyo
   });
 }
 
-/** `pinFirst`: on single-category listings, pinned products lead the default sort. */
+/**
+ * Default sort: positioned products (real stock, in their set order) lead every listing;
+ * `pinFirst`: on single-category listings, pinned products come next.
+ */
 function sortProducts(list: Product[], sort: SortKey, pinFirst: boolean) {
   const copy = [...list];
   const outLast = (a: Product, b: Product) => Number(a.stock === "out") - Number(b.stock === "out");
@@ -100,7 +103,7 @@ function sortProducts(list: Product[], sort: SortKey, pinFirst: boolean) {
     case "newest":
       return copy.sort((a, b) => b.added.localeCompare(a.added));
     default:
-      return copy.sort((a, b) => outLast(a, b) || pinned(a, b) || Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || b.sold - a.sold);
+      return copy.sort((a, b) => outLast(a, b) || byPosition(a, b) || pinned(a, b) || Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || b.sold - a.sold);
   }
 }
 

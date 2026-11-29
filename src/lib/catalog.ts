@@ -6,6 +6,8 @@
  * placeholder illustrations (public/images/catalog/*.jpg, drawn for this demo).
  * Every product, price, stock level and specification below is
  * placeholder data. Replace with the client's real catalogue before launch.
+ * Exception: products marked "Real stock (Products_List.xlsx)" are the client's real items,
+ * with prices from that sheet and specifications checked against manufacturer and reseller listings.
  */
 
 export type ProductImage = { src: string };
@@ -109,11 +111,13 @@ export const categories: Category[] = [
     slug: "networking",
     name: "Networking Equipment",
     short: "Networking",
-    description: "Switches and routers for offices, branches and data centers.",
+    description: "Switches, routers, optical transport and cellular radio units for offices, data centers and carrier networks.",
     image: { src: "/images/products/jl253a.png" },
     children: [
       { slug: "switches", name: "Switches" },
       { slug: "routers", name: "Routers" },
+      { slug: "optical-transport", name: "Optical Transport" },
+      { slug: "radio-units", name: "Cellular Radio Units" },
     ],
   },
   {
@@ -181,6 +185,12 @@ export const brands: Brand[] = [
   { slug: "zebra", name: "Zebra", logo: "/brands/zebra.svg", wordmark: true, color: "#000000" },
   { slug: "logitech", name: "Logitech", logo: "/brands/logitech.svg", color: "#00B8FC" },
   { slug: "trendnet", name: "TRENDnet", color: "#0067B1" },
+  { slug: "juniper", name: "Juniper Networks" },
+  { slug: "arista", name: "Arista" },
+  { slug: "ericsson", name: "Ericsson" },
+  { slug: "infinera", name: "Infinera" },
+  { slug: "sk-hynix", name: "SK hynix" },
+  { slug: "micron", name: "Micron" },
   { slug: "generic", name: "Generic" },
 ];
 
@@ -212,6 +222,11 @@ export type Product = {
   featured?: boolean;
   /** Listed first in its category and sub-category (default "Featured" sort). */
   pinned?: boolean;
+  /**
+   * Manual display position (1 = first). Positioned products lead every listing's default sort,
+   * in this order, ahead of pinned and featured products.
+   */
+  position?: number;
 };
 
 type Seed = {
@@ -228,7 +243,13 @@ type Seed = {
   specs: [string, string][];
   featured?: boolean;
   pinned?: boolean;
+  position?: number;
+  /** ISO date the product was listed; defaults to a stable dummy date. */
+  added?: string;
 };
+
+/** Listing date of the real stock added from Products_List.xlsx. */
+const STOCK_ADDED = "2026-11-29";
 
 function slugify(text: string) {
   return text.toLowerCase().replace(/\+/g, "-plus").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -255,7 +276,7 @@ function inCategory(category: string, prefix: string, seeds: Seed[]): Product[] 
       slug: `${seed.brand}-${slugify(seed.mpn)}-${seed.child}`,
       sku: `STN-${prefix}-${String(index + 1).padStart(3, "0")}`,
       sold: 10 + (h % 900),
-      added,
+      added: seed.added ?? added,
     };
   });
 }
@@ -282,6 +303,11 @@ export const products: Product[] = [
       specs: [["Capacity", "1.92TB"], ["Interface", "SAS 12Gb/s"], ["Form factor", "2.5-inch"], ["Endurance", "Read intensive"], ["Tray", "Included"]] },
     { name: "Western Digital Blue 1TB SATA 6Gb/s 2.5\" SSD", brand: "western-digital", mpn: "WDS100T3B0A", child: "ssd", image: img.ssd, price: 79, compareAt: 89, condition: "New", summary: "Everyday 1TB SSD for desktops and workstations.",
       specs: [["Capacity", "1TB"], ["Interface", "SATA 6Gb/s"], ["Form factor", "2.5-inch, 7mm"], ["Read speed", "Up to 560MB/s"]] },
+    // Real stock (Products_List.xlsx)
+    { name: "Dell 2.4TB 10K RPM SAS 12Gb/s 512e 2.5\" Self-Encrypting Hot-Plug Hard Drive", brand: "dell", mpn: "400-AVHG", child: "hdd", image: { src: "/images/products/400-avhg.jpg" }, price: 1711.8, condition: "Refurbished", position: 9, added: STOCK_ADDED, summary: "FIPS 140-2 self-encrypting 2.4TB SAS drive for Dell PowerEdge 14th to 16th generation servers, supplied with hot-plug tray.",
+      specs: [["Capacity", "2.4TB"], ["Interface", "SAS 12Gb/s"], ["Spindle speed", "10,000 RPM"], ["Form factor", "2.5-inch"], ["Sector format", "512e"], ["Cache", "256MB"], ["Encryption", "Self-encrypting drive (SED), FIPS 140-2"], ["Tray", "Included, for PowerEdge 14G to 16G"]] },
+    { name: "Dell 3.2TB NVMe PCIe 3.1 x4 U.2 2.5\" Mixed-Use SSD", brand: "dell", mpn: "2CN1T", child: "ssd", image: { src: "/images/products/2cn1t.jpg" }, price: 1782, condition: "Refurbished", position: 12, added: STOCK_ADDED, summary: "Intel DC P4610-based mixed-use NVMe SSD for Dell PowerEdge servers, with power-loss protection and hot-plug carrier.",
+      specs: [["Capacity", "3.2TB"], ["Interface", "NVMe, PCIe 3.1 x4"], ["Form factor", "2.5-inch U.2, 15mm"], ["NAND", "Intel 3D TLC"], ["Sequential read / write", "Up to 3,200 / 3,200 MB/s"], ["Endurance", "Mixed use, 3 DWPD"], ["Based on", "Intel DC P4610 (SSDPE2KE032T8T)"], ["Tray", "Included"]] },
   ]),
   ...inCategory("memory", "MEM", [
     { name: "Samsung 32GB DDR4-2933 ECC Registered RDIMM", brand: "samsung", mpn: "M393A4K40DB2-CVF", child: "server-memory", image: { src: "/images/products/m393a4k40db2-cvf.jpg" }, price: 89, condition: "New", summary: "32GB dual-rank registered memory for current Intel and AMD servers.", featured: true,
@@ -298,6 +324,21 @@ export const products: Product[] = [
       specs: [["Capacity", "512MB"], ["Type", "Flash-backed write cache"], ["Compatible with", "Smart Array P410 / P212"]] },
     { name: "HP 2GB Flash-Backed Write Cache Module", brand: "hp", mpn: "631681-B21", child: "cache-memory", image: img.cacheMemory, price: 129, compareAt: 149, condition: "Refurbished", stock: "low", summary: "2GB FBWC for high-throughput Smart Array configurations.",
       specs: [["Capacity", "2GB"], ["Type", "Flash-backed write cache"], ["Compatible with", "Smart Array P420 / P421 / P822"]] },
+    // Real stock (Products_List.xlsx)
+    { name: "Samsung 16GB DDR4-2133 ECC Registered RDIMM", brand: "samsung", mpn: "M393A2G40DB0-CPB", child: "server-memory", image: { src: "/images/products/m393a2g40db0-cpb.jpg" }, price: 69, condition: "Refurbished", position: 15, added: STOCK_ADDED, summary: "16GB dual-rank registered DDR4-2133 memory for servers and workstations.",
+      specs: [["Capacity", "16GB"], ["Type", "DDR4 RDIMM"], ["Speed", "2133 MT/s (PC4-17000)"], ["ECC", "Yes, registered"], ["Rank", "2Rx4"], ["CAS latency", "CL15"], ["Voltage", "1.2V"]] },
+    { name: "SK hynix 16GB DDR4-2400 ECC Registered RDIMM", brand: "sk-hynix", mpn: "HMA82GR7AFR8N-UH", child: "server-memory", image: { src: "/images/products/hma82gr7afr8n-uh.jpg" }, price: 72, condition: "Refurbished", position: 16, added: STOCK_ADDED, summary: "16GB dual-rank registered DDR4-2400 memory for servers and workstations.",
+      specs: [["Capacity", "16GB"], ["Type", "DDR4 RDIMM"], ["Speed", "2400 MT/s (PC4-19200)"], ["ECC", "Yes, registered"], ["Rank", "2Rx8"], ["CAS latency", "CL17"], ["Voltage", "1.2V"]] },
+    { name: "SK hynix 32GB DDR4-2933 ECC Registered RDIMM", brand: "sk-hynix", mpn: "HMA84GR7CJR4N-WM", child: "server-memory", image: { src: "/images/products/hma84gr7cjr4n-wm.jpg" }, price: 339, condition: "Refurbished", position: 17, added: STOCK_ADDED, summary: "32GB dual-rank registered DDR4-2933 memory for current Intel Xeon Scalable and AMD EPYC servers.",
+      specs: [["Capacity", "32GB"], ["Type", "DDR4 RDIMM"], ["Speed", "2933 MT/s (PC4-23400)"], ["ECC", "Yes, registered"], ["Rank", "2Rx4"], ["CAS latency", "CL21"], ["Voltage", "1.2V"]] },
+    { name: "Samsung 64GB DDR4-3200 ECC Registered RDIMM", brand: "samsung", mpn: "M393A8G40AB2-CWE", child: "server-memory", image: { src: "/images/products/m393a8g40ab2-cwe.jpg" }, price: 524, condition: "Refurbished", position: 18, added: STOCK_ADDED, summary: "64GB dual-rank registered DDR4-3200 memory for high-capacity server builds.",
+      specs: [["Capacity", "64GB"], ["Type", "DDR4 RDIMM"], ["Speed", "3200 MT/s (PC4-25600)"], ["ECC", "Yes, registered"], ["Rank", "2Rx4"], ["CAS latency", "CL22"], ["Voltage", "1.2V"]] },
+    { name: "Micron 64GB DDR4-2400 ECC Load-Reduced LRDIMM", brand: "micron", mpn: "MTA72ASS8G72LZ-2G3B2PG", child: "server-memory", image: { src: "/images/products/mta72ass8g72lz-2g3b2pg.jpg" }, price: 287, condition: "Refurbished", position: 19, added: STOCK_ADDED, summary: "64GB quad-rank load-reduced DDR4-2400 memory for dense, high-capacity server configurations.",
+      specs: [["Capacity", "64GB"], ["Type", "DDR4 LRDIMM"], ["Speed", "2400 MT/s (PC4-19200)"], ["ECC", "Yes, load-reduced"], ["Rank", "4DRx4 (quad rank)"], ["CAS latency", "CL17"], ["Voltage", "1.2V"]] },
+    { name: "SK hynix 128GB DDR4-3200 ECC Registered 3DS RDIMM", brand: "sk-hynix", mpn: "HMABAGR7A2R4N-XS", child: "server-memory", image: { src: "/images/products/hmabagr7a2r4n-xs.jpg" }, price: 1230, condition: "Refurbished", position: 20, added: STOCK_ADDED, summary: "128GB 3DS registered DDR4-3200 memory for maximum-capacity server builds.",
+      specs: [["Capacity", "128GB"], ["Type", "DDR4 RDIMM, 3DS"], ["Speed", "3200 MT/s (PC4-25600)"], ["ECC", "Yes, registered"], ["Rank", "2S2Rx4"], ["CAS latency", "CL22"], ["Voltage", "1.2V"]] },
+    { name: "Samsung 128GB DDR4-2933 ECC Registered 3DS RDIMM", brand: "samsung", mpn: "M393AAG40M3B-CYF", child: "server-memory", image: { src: "/images/products/m393aag40m3b-cyf.jpg" }, price: 923, condition: "Refurbished", position: 21, added: STOCK_ADDED, summary: "128GB 3DS registered DDR4-2933 memory for maximum-capacity server builds.",
+      specs: [["Capacity", "128GB"], ["Type", "DDR4 RDIMM, 3DS"], ["Speed", "2933 MT/s (PC4-23400)"], ["ECC", "Yes, registered"], ["Rank", "2S2Rx4"], ["CAS latency", "CL21"], ["Voltage", "1.2V"]] },
   ]),
   ...inCategory("processors", "CPU", [
     { name: "Intel Xeon X5675 6-Core 3.06GHz Server Processor", brand: "intel", mpn: "AT80614005913AB", child: "server-processors", image: img.xeon, price: 39, condition: "Refurbished", summary: "Six-core LGA1366 processor for extending the life of existing platforms.", featured: true,
@@ -310,6 +351,13 @@ export const products: Product[] = [
       specs: [["Cores / threads", "14 / 28"], ["Base clock", "2.4GHz"], ["Cache", "35MB"], ["Socket", "LGA2011-3"], ["TDP", "120W"]] },
     { name: "Intel Xeon Gold 6130 16-Core 2.1GHz Server Processor", brand: "intel", mpn: "CD8067303409000", child: "server-processors", image: img.xeon, price: 229, condition: "Refurbished", summary: "Sixteen-core Scalable processor for modern two-socket servers.",
       specs: [["Cores / threads", "16 / 32"], ["Base clock", "2.1GHz"], ["Cache", "22MB"], ["Socket", "LGA3647"], ["TDP", "125W"]] },
+    // Real stock (Products_List.xlsx)
+    { name: "Intel Xeon Platinum 8280 28-Core 2.7GHz Server Processor", brand: "intel", mpn: "SRF9P", child: "server-processors", image: { src: "/images/products/srf9p.jpg" }, price: 654.75, condition: "Refurbished", position: 8, added: STOCK_ADDED, summary: "28-core 2nd Gen Xeon Scalable processor for dense virtualisation, databases and multi-socket servers.",
+      specs: [["Cores / threads", "28 / 56"], ["Base clock", "2.7GHz"], ["Max turbo", "4.0GHz"], ["Cache", "38.5MB"], ["Socket", "LGA3647"], ["TDP", "205W"], ["Memory", "6-channel DDR4-2933, up to 1TB"], ["Scalability", "Up to 8 sockets, 3 × UPI"], ["Generation", "2nd Gen Xeon Scalable (Cascade Lake)"], ["sSpec", "SRF9P"]] },
+    { name: "Intel Xeon Gold 6346 16-Core 3.1GHz Server Processor", brand: "intel", mpn: "SRKHN", child: "server-processors", image: { src: "/images/products/srkhn.jpg" }, price: 3240, condition: "Refurbished", position: 10, added: STOCK_ADDED, summary: "High-frequency 16-core 3rd Gen Xeon Scalable processor with PCIe 4.0 and eight memory channels.",
+      specs: [["Cores / threads", "16 / 32"], ["Base clock", "3.1GHz"], ["Max turbo", "3.6GHz"], ["Cache", "36MB"], ["Socket", "LGA4189"], ["TDP", "205W"], ["Memory", "8-channel DDR4-3200, up to 6TB"], ["PCIe", "64 lanes, PCIe 4.0"], ["Generation", "3rd Gen Xeon Scalable (Ice Lake)"], ["sSpec", "SRKHN"]] },
+    { name: "Intel Xeon Gold 6240R 24-Core 2.4GHz Server Processor", brand: "intel", mpn: "SRGZ8", child: "server-processors", image: { src: "/images/products/srgz8.jpg" }, price: 284.03, condition: "Refurbished", position: 11, added: STOCK_ADDED, summary: "24-core 2nd Gen Xeon Scalable processor for two-socket servers, with turbo up to 4.0GHz.",
+      specs: [["Cores / threads", "24 / 48"], ["Base clock", "2.4GHz"], ["Max turbo", "4.0GHz"], ["Cache", "35.75MB"], ["Socket", "LGA3647"], ["TDP", "165W"], ["Memory", "6-channel DDR4-2933, up to 1TB"], ["Generation", "2nd Gen Xeon Scalable (Cascade Lake Refresh)"], ["sSpec", "SRGZ8"]] },
   ]),
   ...inCategory("motherboards", "MBD", [
     { name: "Supermicro X10DRi Dual-Socket LGA2011-3 Server Motherboard", brand: "supermicro", mpn: "MBD-X10DRI-O", child: "server-motherboards", image: img.motherboard, price: 299, condition: "Refurbished", summary: "Dual-socket E-ATX board for Xeon E5-2600 v3/v4 builds.", featured: true,
@@ -324,6 +372,9 @@ export const products: Product[] = [
       specs: [["Type", "Daughter board"], ["Condition notes", "Tested before dispatch"]] },
     { name: "Dell PowerEdge R7525 Dual-Socket AMD EPYC System Board", brand: "dell", mpn: "74H08", child: "server-motherboards", image: { src: "/images/products/74h08.jpg" }, price: 7020, condition: "Refurbished", pinned: true, summary: "Replacement system board for PowerEdge R7525 servers, with two SP3 sockets for AMD EPYC 7002 and 7003 processors.",
       specs: [["Compatible with", "PowerEdge R7525"], ["Sockets", "2 × SP3"], ["Processors", "AMD EPYC 7002 / 7003, up to 64 cores each"], ["Memory slots", "32 × DDR4, up to 3200 MT/s"], ["Onboard network", "2 × 1GbE"], ["Alternate part number", "074H08"]] },
+    // Real stock (Products_List.xlsx)
+    { name: "Dell PowerEdge R6515 / R7515 Single-Socket AMD EPYC System Board", brand: "dell", mpn: "R4CNN", child: "server-motherboards", image: { src: "/images/products/r4cnn.jpg" }, price: 3645, condition: "Refurbished", position: 2, added: STOCK_ADDED, summary: "Replacement system board for PowerEdge R6515 and R7515 servers, with one SP3 socket for AMD EPYC 7002 and 7003 processors.",
+      specs: [["Compatible with", "PowerEdge R6515, R7515"], ["Socket", "1 × SP3"], ["Processors", "AMD EPYC 7002 / 7003"], ["Memory slots", "16 × DDR4, up to 3200 MT/s"], ["Onboard network", "2 × 1GbE"], ["Alternate part number", "0R4CNN"]] },
   ]),
   ...inCategory("servers-workstations", "SRV", [
     { name: "Dell PowerEdge R640 1U Rack Server", brand: "dell", mpn: "R640-CTO", child: "rack-servers", image: img.server, price: 1899, compareAt: 2149, condition: "Refurbished", summary: "Dense 1U two-socket server for virtualisation and databases, configured to order.", featured: true,
@@ -350,6 +401,23 @@ export const products: Product[] = [
       specs: [["WAN / LAN ports", "3 × GbE"], ["Throughput", "Up to 100 Mbps (300 Mbps with licence)"], ["Form factor", "1U rack"]] },
     { name: "Cisco RV340 Dual WAN Gigabit VPN Router", brand: "cisco", mpn: "RV340-K9-NA", child: "routers", image: img.router, price: 199, compareAt: 229, condition: "New", summary: "Small-business VPN router with dual WAN for failover.",
       specs: [["WAN ports", "2 × GbE"], ["LAN ports", "4 × GbE"], ["VPN", "IPsec, SSL"]] },
+    // Real stock (Products_List.xlsx)
+    { name: "Ericsson Radio 4449 B71+B85A Dual-Band Remote Radio Unit", brand: "ericsson", mpn: "KRC161756/1", child: "radio-units", image: { src: "/images/products/krc161756-1.jpg" }, price: 1485, condition: "Refurbished", position: 1, added: STOCK_ADDED, summary: "Dual-band 4T4R macro radio for 600 MHz (Band 71) and 700 MHz (Band 85A) networks, with four antenna ports shared by both bands.",
+      specs: [["Model", "Radio 4449 B71 B85A"], ["Frequency bands", "Band 71 (600 MHz) + Band 85A (700 MHz lower A block)"], ["Transmit / receive", "4T4R per band"], ["Antenna ports", "4, shared by both bands"], ["Radio standards", "Multi-standard (LTE / NR)"], ["Power supply", "-48V DC"], ["Enclosure", "Outdoor, IP65 / Type 3"], ["Alternate part number", "KRC 161 756/1"]] },
+    { name: "Infinera AOLX2-500 500G OCG-Tunable OTN Switching Line Module", brand: "infinera", mpn: "AOLX2-500-T4-1-C8", child: "optical-transport", image: { src: "/images/products/aolx2-500-t4-1-c8.jpg" }, price: 8100, condition: "Refurbished", position: 3, added: STOCK_ADDED, summary: "500Gb/s C-band super-channel line module for the Infinera DTN-X platform, with OTN switching and a tunable optical carrier group (OCG).",
+      specs: [["Platform", "Infinera DTN-X"], ["Line capacity", "500Gb/s"], ["Function", "OTN switching line module"], ["Optical band", "C-band"], ["Tuning", "OCG tunable"], ["Alternate part numbers", "800-0666-001, CLEI WOTRC7MLAB"]] },
+    { name: "IBM SAN64B-6 64-Port 32Gb Fibre Channel Switch", brand: "ibm", mpn: "8960-F64", child: "switches", image: { src: "/images/products/8960-f64.jpg" }, price: 9315, condition: "Refurbished", position: 4, added: STOCK_ADDED, summary: "1U Gen 6 Fibre Channel switch that scales from 24 to 64 ports at up to 32Gb/s, for high-performance SAN fabrics.",
+      specs: [["Ports", "48 × 32Gb SFP+ + 4 × 128Gb QSFP (4 × 32Gb), up to 64"], ["Port speeds", "4, 8, 16 and 32Gb/s auto-sensing"], ["Protocol", "Gen 6 Fibre Channel"], ["Licensing", "Ports on Demand, 24-port base to 64 ports"], ["Form factor", "1U rack"], ["Model", "IBM Storage Networking SAN64B-6"]] },
+    { name: "IBM SAN24B-6 24-Port 32Gb Fibre Channel Switch", brand: "ibm", mpn: "8960-F24", child: "switches", image: { src: "/images/products/8960-f24.jpg" }, price: 4995, condition: "Refurbished", position: 5, added: STOCK_ADDED, summary: "Entry-level 1U Gen 6 Fibre Channel switch with 8 to 24 ports at up to 32Gb/s, for small and mid-size SANs.",
+      specs: [["Ports", "24 × 32Gb SFP+"], ["Port speeds", "4, 8, 16 and 32Gb/s (transceiver dependent)"], ["Protocol", "Gen 6 Fibre Channel"], ["Licensing", "Ports on Demand: 8, 16 or 24 ports"], ["Form factor", "1U rack"], ["Model", "IBM Storage Networking SAN24B-6"]] },
+    { name: "Ericsson Radio 2217 B7 2600 MHz Remote Radio Unit", brand: "ericsson", mpn: "KRC161428/1", child: "radio-units", image: { src: "/images/products/krc161428-1.jpg" }, price: 1208.25, condition: "Refurbished", position: 6, added: STOCK_ADDED, summary: "Compact 2T2R macro radio for Band 7 (2600 MHz) LTE, with up to 2 × 40 W output.",
+      specs: [["Model", "Radio 2217 B7"], ["Frequency band", "Band 7 (2600 MHz FDD)"], ["Transmit / receive", "2T2R"], ["Output power", "Up to 2 × 40 W"], ["LTE bandwidth", "Up to 40 MHz IBW"], ["Power supply", "-48V DC"], ["Enclosure", "Outdoor, IP65, -40 °C to +55 °C"], ["Alternate part number", "KRC 161 428/1"]] },
+    { name: "Juniper QFX5200-32C 32-Port 100GbE QSFP28 Switch, Back-to-Front Airflow", brand: "juniper", mpn: "QFX5200-32C-AFI", child: "switches", image: { src: "/images/products/qfx5200-32c-afi.jpg" }, price: 3915, condition: "Refurbished", position: 7, added: STOCK_ADDED, summary: "1U data center spine and leaf switch with 32 × 100GbE QSFP28 ports and 6.4 Tbps of throughput.",
+      specs: [["Ports", "32 × 100GbE QSFP28 (40/25/10GbE capable)"], ["Throughput", "3.2 Tbps (6.4 Tbps bidirectional)"], ["Forwarding rate", "3.2 Bpps"], ["Airflow", "Back-to-front (AFI)"], ["Power supplies", "850W AC, hot-swappable"], ["Operating system", "Junos OS"], ["Form factor", "1U rack"]] },
+    { name: "Arista 7050CX3-32S 32-Port 100GbE QSFP Switch, Front-to-Rear Airflow", brand: "arista", mpn: "DCS-7050CX3-32S-F", child: "switches", image: { src: "/images/products/dcs-7050cx3-32s-f.jpg" }, price: 6743.25, condition: "Refurbished", position: 13, added: STOCK_ADDED, summary: "1U low-latency data center switch with 32 × 100GbE QSFP ports, 2 × 10GbE SFP+ and 6.4 Tbps of throughput.",
+      specs: [["Ports", "32 × 100GbE QSFP100 + 2 × 10GbE SFP+"], ["Throughput", "6.4 Tbps"], ["Packet buffer", "32MB"], ["Latency", "From 800 ns"], ["Airflow", "Front-to-rear"], ["Operating system", "Arista EOS"], ["Form factor", "1U rack"]] },
+    { name: "Dell EMC PowerSwitch S5248F-ON 48-Port 25GbE Switch with OS10 Perpetual Licence", brand: "dell", mpn: "S5248F-ON", child: "switches", image: { src: "/images/products/s5248f-on.jpg" }, price: 6750, condition: "Refurbished", position: 14, added: STOCK_ADDED, summary: "1U data center leaf switch with 48 × 25GbE, 4 × 100GbE and 2 × 200GbE ports, supplied with an OS10 perpetual licence.",
+      specs: [["Ports", "48 × 25GbE SFP28 + 4 × 100GbE QSFP28 + 2 × 200GbE QSFP28-DD"], ["Switching capacity", "2.0 Tbps (4.0 Tbps full duplex)"], ["Forwarding rate", "1.9 Bpps"], ["Operating system", "Dell SmartFabric OS10, perpetual licence"], ["Form factor", "1U rack"]] },
   ]),
   ...inCategory("power-supplies", "PWR", [
     { name: "Dell 750W Hot-Plug Redundant Power Supply", brand: "dell", mpn: "450-AEBN", child: "server-power-supplies", image: { src: "/images/products/450-aebn.jpg" }, price: 79, condition: "Refurbished", summary: "Hot-plug 750W PSU for PowerEdge 13th and 14th generation servers.", featured: true,
@@ -391,7 +459,12 @@ export const products: Product[] = [
     { name: "Dell 10GbE SFP+ to SFP+ Passive Copper Twinax Direct Attach Cable, 7m", brand: "dell", mpn: "MV799", child: "cables-converters", image: { src: "/images/products/mv799.jpg" }, price: 108, condition: "New", pinned: true, summary: "7-meter passive copper DAC for 10GbE links between switches, servers and storage: a low-power alternative to optical transceivers.",
       specs: [["Connectors", "SFP+ to SFP+"], ["Speed", "10GbE"], ["Cable type", "Passive copper twinax (DAC)"], ["Length", "7 m (23 ft)"], ["Alternate part numbers", "0MV799, Dell kit 470-AAVI"]] },
   ]),
-].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))); // pinned first; SKUs are already assigned
+].sort((a, b) => byPosition(a, b) || Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))); // positioned, then pinned, first; SKUs are already assigned
+
+/** Sort helper: products with a `position` first, in that order; the rest keep their order. */
+export function byPosition(a: Product, b: Product) {
+  return (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER);
+}
 
 // ---------------------------------------------------------------------------
 // Lookups
