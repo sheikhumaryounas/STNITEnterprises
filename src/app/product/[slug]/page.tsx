@@ -107,7 +107,9 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
 
       <div className="mt-2 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10 xl:gap-14">
         <div className="animate-fade-up">
-          <div className="md:sticky md:top-24">
+          {/* Never taller than the screen below the header and breadcrumb (about 13rem), so the
+              whole photo is visible without scrolling; the square stays square. */}
+          <div className="md:sticky md:top-24 md:max-w-[calc(100svh_-_13rem)]">
             <ZoomImage image={product.image} alt={product.name} />
           </div>
         </div>
