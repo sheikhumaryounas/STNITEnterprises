@@ -38,10 +38,22 @@ type Campaign = {
 
 const campaigns: Campaign[] = [
   {
-    category: "servers-workstations",
-    headline: "Rack servers, ready to deploy.",
-    text: "HPE and Dell servers, plus the memory, drives and power to fill them.",
-    mpns: ["868703-B21", "450-AEBN", "M393A4K40DB2-CVF"],
+    category: "networking",
+    headline: "Switching that keeps up.",
+    text: "100GbE data center switches from Juniper, Arista and Dell, plus IBM Fibre Channel for your SAN.",
+    mpns: ["QFX5200-32C-AFI", "DCS-7050CX3-32S-F", "8960-F64"],
+    theme: {
+      tone: "light",
+      base: "#fbcfe8",
+      gradient: "linear-gradient(125deg, #fce7f3 0%, #fbcfe8 60%, #f9a8d4 100%)",
+      glows: ["#ffffff", "#f472b6", "#fdf2f8"],
+    },
+  },
+  {
+    category: "motherboards",
+    headline: "PowerEdge boards, tested and ready.",
+    text: "Replacement AMD EPYC system boards for Dell PowerEdge R6515, R7515 and R7525 servers.",
+    mpns: ["R4CNN", "74H08"],
     theme: {
       tone: "light",
       base: "#bbf7d0",
@@ -50,10 +62,22 @@ const campaigns: Campaign[] = [
     },
   },
   {
+    category: "processors",
+    headline: "Xeon performance for less.",
+    text: "Intel Xeon Scalable processors, from the 24-core Gold 6240R to the 28-core Platinum 8280.",
+    mpns: ["SRF9P", "SRKHN", "SRGZ8"],
+    theme: {
+      tone: "light",
+      base: "#bfdbfe",
+      gradient: "linear-gradient(125deg, #e0f2fe 0%, #bfdbfe 60%, #93c5fd 100%)",
+      glows: ["#ffffff", "#60a5fa", "#e0f2fe"],
+    },
+  },
+  {
     category: "memory",
     headline: "Server memory that just fits.",
-    text: "ECC registered DDR4 from Samsung, Kingston and Dell, matched to your server.",
-    mpns: ["M393A4K40DB2-CVF", "KSM26RS4/16HDI", "A8711887"],
+    text: "ECC registered DDR4 from Samsung, SK hynix and Micron, 16GB to 128GB per module.",
+    mpns: ["HMABAGR7A2R4N-XS", "M393A8G40AB2-CWE", "HMA84GR7CJR4N-WM"],
     theme: {
       tone: "light",
       base: "#e2e8f0",
@@ -64,49 +88,13 @@ const campaigns: Campaign[] = [
   {
     category: "hard-drives",
     headline: "Enterprise drives, tested and ready.",
-    text: "SAS and SATA hard drives and SSDs from Seagate, Dell and Samsung.",
-    mpns: ["ST4000NM000A", "MZ7LH960HAJR", "400-AJPI"],
+    text: "Dell NVMe SSDs and self-encrypting SAS hard drives, supplied with hot-plug trays.",
+    mpns: ["2CN1T", "400-AVHG"],
     theme: {
       tone: "light",
       base: "#ddd6fe",
       gradient: "linear-gradient(125deg, #ede9fe 0%, #ddd6fe 60%, #c4b5fd 100%)",
       glows: ["#ffffff", "#a78bfa", "#f5f3ff"],
-    },
-  },
-  {
-    category: "storage-arrays",
-    headline: "Storage that grows with you.",
-    text: "Synology desktop and rack NAS, ready for your drives.",
-    mpns: ["DS920+", "RS1221+", "ST4000NM000A"],
-    theme: {
-      tone: "light",
-      base: "#bfdbfe",
-      gradient: "linear-gradient(125deg, #e0f2fe 0%, #bfdbfe 60%, #93c5fd 100%)",
-      glows: ["#ffffff", "#60a5fa", "#e0f2fe"],
-    },
-  },
-  {
-    category: "networking",
-    headline: "Switching that keeps up.",
-    text: "Managed Aruba and Cisco switches, routers and the cables to connect them.",
-    mpns: ["JL253A", "MV799"],
-    theme: {
-      tone: "light",
-      base: "#fbcfe8",
-      gradient: "linear-gradient(125deg, #fce7f3 0%, #fbcfe8 60%, #f9a8d4 100%)",
-      glows: ["#ffffff", "#f472b6", "#fdf2f8"],
-    },
-  },
-  {
-    category: "power-supplies",
-    headline: "Power that keeps racks running.",
-    text: "Hot-plug redundant PSUs for Dell PowerEdge and HPE ProLiant servers.",
-    mpns: ["450-AEBN", "720479-B21"],
-    theme: {
-      tone: "light",
-      base: "#fed7aa",
-      gradient: "linear-gradient(125deg, #ffedd5 0%, #fed7aa 60%, #fdba74 100%)",
-      glows: ["#ffffff", "#fb923c", "#fff7ed"],
     },
   },
 ];

@@ -86,6 +86,8 @@ export function BrandCarousel() {
 }
 
 export function DealsOfTheWeek() {
+  // Nothing is discounted (no product has a compare-at price): hide the section.
+  if (dealProducts.length === 0) return null;
   return (
     <section aria-labelledby="deals-week" className="reveal grid grid-cols-1 gap-3 lg:grid-cols-[300px_minmax(0,1fr)]">
       <div className="on-dark relative flex flex-col justify-between overflow-hidden rounded-2xl bg-hero-dark p-6 text-white">

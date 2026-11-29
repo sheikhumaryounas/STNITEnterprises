@@ -8,7 +8,7 @@ import { brandName, categories, childName, getProduct, searchBrands, searchCateg
 import { formatPrice } from "@/lib/site";
 import { ProductImage } from "@/components/product-image";
 
-const popularSearches = ["ST500NM0011", "Xeon processor", "32GB DDR4", "Catalyst switch", "SAS hard drive"];
+const popularSearches = ["SRF9P", "Xeon processor", "64GB DDR4", "100GbE switch", "NVMe SSD"];
 
 type Option =
   | { kind: "search"; key: string; href: string; label: string }

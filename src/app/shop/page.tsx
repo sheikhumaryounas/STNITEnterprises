@@ -5,7 +5,7 @@ import { ShopResults } from "@/components/shop-results";
 
 export const metadata: Metadata = {
   title: "Shop all products",
-  description: "Laptops, server processors, cache memory, label printers, power supplies and more.",
+  description: "Server processors, memory, drives, system boards, data center switches and more.",
 };
 
 export default function ShopPage() {
