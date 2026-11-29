@@ -3,12 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { eq } from "drizzle-orm";
+import { cityLine } from "@/lib/address";
 import { orderStatusLabel } from "@/lib/order";
 import { formatPrice } from "@/lib/site";
 import { cardClass } from "@/lib/ui";
 import { can } from "@/lib/roles";
 import { requirePermission } from "@/server/auth";
 import { db, schema } from "@/server/db";
+import { countryName } from "@/server/locations";
 import { adminStatusTransitions, getOrderItems } from "@/server/orders";
 import { AdminLoading, AdminShell } from "../../admin-ui";
 import { OrderStatusForm } from "./status-form";
@@ -104,7 +106,7 @@ async function OrderDetail({ params }: { params: PageProps<"/admin/orders/[id]">
             {dl(
               "Ship to",
               <>
-                {[order.company, order.address1, order.address2, `${order.city}, ${order.state} ${order.zip}`]
+                {[order.company, order.address1, order.address2, cityLine(order), countryName(order.country)]
                   .filter(Boolean)
                   .map((line) => (
                     <span key={line} className="block">

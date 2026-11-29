@@ -1,7 +1,9 @@
 import "server-only";
+import { cityLine } from "@/lib/address";
 import { getProduct } from "@/lib/catalog";
 import { formatPrice, site } from "@/lib/site";
 import { appUrl, config, isProduction } from "@/server/env";
+import { countryName } from "@/server/locations";
 import { escapeHtml as e, singleLine } from "@/server/security";
 import type { Inquiry, Order, OrderItem } from "@/server/db/schema";
 
@@ -209,7 +211,8 @@ function addressBlock(order: Order): string {
     order.company,
     order.address1,
     order.address2,
-    `${order.city}, ${order.state} ${order.zip}`,
+    cityLine(order),
+    countryName(order.country),
   ]
     .filter(Boolean)
     .map((line) => e(line))

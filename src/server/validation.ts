@@ -2,14 +2,13 @@ import "server-only";
 import { z } from "zod";
 import { MAX_QTY } from "@/lib/cart-limits";
 import { invitableRoles } from "@/lib/roles";
-import { usStates } from "@/lib/order";
+import { matchPlace, phoneError, postalCodeError, stateValueFor } from "@/lib/address";
+import { findCountry, statesOf } from "@/server/locations";
 
 /**
  * Server-side input validation. The browser validates too (for quick feedback), but only
  * these checks are trusted: every Server Action parses its input with one of these schemas.
  */
-
-const stateCodes = new Set(usStates.map(([code]) => code));
 
 /** Trimmed text with a hard length cap; strips ASCII control characters except newlines/tabs. */
 const text = (max: number) =>
@@ -80,33 +79,51 @@ export const requestSchema = z.discriminatedUnion("kind", [
 
 export const newsletterSchema = z.object({ email, website: honeypot });
 
-export const checkoutSchema = z.object({
-  email,
-  phone: requiredText(30, "Enter a phone number we can reach you on.").refine(
-    (value) => value.replace(/\D/g, "").length >= 10,
-    "Enter a full phone number, including area code.",
-  ),
-  firstName: requiredText(80, "Enter your first name."),
-  lastName: requiredText(80, "Enter your last name."),
-  company: optionalText(120),
-  address1: requiredText(200, "Enter your street address."),
-  address2: optionalText(200),
-  city: requiredText(100, "Enter your city."),
-  state: z.string().refine((value) => stateCodes.has(value), "Choose your state."),
-  zip: text(10).pipe(z.string().regex(/^\d{5}(-\d{4})?$/, "Enter a 5-digit ZIP code, like 33702.")),
-  notes: optionalText(2000),
-  agree: z.literal(true, "Please accept the terms to place your order."),
-  payment: z.enum(["card", "bank"]),
-  lines: z
-    .array(
-      z.object({
-        slug: z.string().max(200),
-        qty: z.number().int().min(1).max(MAX_QTY),
-      }),
-    )
-    .min(1, "Your cart is empty.")
-    .max(100),
-});
+export const checkoutSchema = z
+  .object({
+    email,
+    phone: requiredText(30, "Enter a phone number we can reach you on."),
+    firstName: requiredText(80, "Enter your first name."),
+    lastName: requiredText(80, "Enter your last name."),
+    company: optionalText(120),
+    address1: requiredText(200, "Enter your street address."),
+    address2: optionalText(200),
+    country: z.string().refine((value) => findCountry(value) !== null, "Choose your country."),
+    state: text(100),
+    city: requiredText(100, "Enter your city."),
+    zip: text(12),
+    notes: optionalText(2000),
+    agree: z.literal(true, "Please accept the terms to place your order."),
+    payment: z.enum(["card", "bank"]),
+    lines: z
+      .array(
+        z.object({
+          slug: z.string().max(200),
+          qty: z.number().int().min(1).max(MAX_QTY),
+        }),
+      )
+      .min(1, "Your cart is empty.")
+      .max(100),
+  })
+  // Rules that depend on the country: phone length, the state list and the postal code format.
+  .superRefine((data, ctx) => {
+    const phone = phoneError(data.country, data.phone);
+    if (phone) ctx.addIssue({ code: "custom", path: ["phone"], message: phone });
+
+    const states = statesOf(data.country);
+    if (states.length && !data.state) ctx.addIssue({ code: "custom", path: ["state"], message: "Choose your state." });
+    else if (states.length && !matchPlace(states, data.state)) {
+      ctx.addIssue({ code: "custom", path: ["state"], message: "Choose a state from the list for this country." });
+    }
+
+    const zip = postalCodeError(data.country, data.zip);
+    if (zip) ctx.addIssue({ code: "custom", path: ["zip"], message: zip });
+  })
+  // Store "TX" for Texas and "Punjab" for Punjab, whichever way the shopper typed it.
+  .transform((data) => {
+    const state = matchPlace(statesOf(data.country), data.state);
+    return { ...data, state: state ? stateValueFor(data.country, state) : data.state, zip: data.zip.toUpperCase() };
+  });
 
 export const password = z
   .string()

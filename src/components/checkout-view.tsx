@@ -2,15 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { CreditCard, Info, Landmark, Lock, ShoppingBag } from "lucide-react";
 import { placeOrder } from "@/actions/checkout";
 import { useCart } from "@/lib/cart-store";
-import { paymentMethods, usStates, type PaymentMethodId } from "@/lib/order";
-import { citiesByState, stateCodeFor } from "@/lib/us-cities";
+import { paymentMethods, type PaymentMethodId } from "@/lib/order";
+import {
+  DEFAULT_COUNTRY,
+  matchPlace,
+  phoneError,
+  postalCodeError,
+  postalCodeLabel,
+  postalCodeRequired,
+  type Place,
+} from "@/lib/address";
 import { ComboField } from "@/components/combo-field";
-
-const stateNames = usStates.map(([, name]) => name);
 import { formatPrice, site } from "@/lib/site";
 import { btnPrimary, cardClass, inputClass, labelClass } from "@/lib/ui";
 import { ProductImage } from "@/components/product-image";
@@ -18,6 +24,7 @@ import { ProductImage } from "@/components/product-image";
 const fieldOrder = [
   "email",
   "phone",
+  "country",
   "firstName",
   "lastName",
   "company",
@@ -42,36 +49,96 @@ const emptyValues: Values = {
   company: "",
   address1: "",
   address2: "",
+  country: "",
   state: "",
   city: "",
   zip: "",
   notes: "",
 };
 
-function validate(values: Values, agree: boolean): Errors {
+/** What the form knows about the chosen country while validating. */
+type AddressContext = {
+  countryCode: string | null;
+  /** The country's states; null while they're loading or if they couldn't be loaded. */
+  states: Place[] | null;
+};
+
+function validate(values: Values, agree: boolean, { countryCode, states }: AddressContext): Errors {
   const errors: Errors = {};
   const v = (name: keyof Values) => values[name].trim();
+  const rulesFor = countryCode ?? DEFAULT_COUNTRY;
 
   if (!v("email")) errors.email = "Enter your email address.";
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("email")))
     errors.email = "Enter a valid email address, like name@example.com.";
 
   if (!v("phone")) errors.phone = "Enter a phone number we can reach you on.";
-  else if (v("phone").replace(/\D/g, "").length < 10)
-    errors.phone = "Enter a full phone number, including area code.";
+  else {
+    const phone = phoneError(rulesFor, v("phone"));
+    if (phone) errors.phone = phone;
+  }
+
+  if (!v("country")) errors.country = "Choose your country.";
+  else if (!countryCode) errors.country = "Choose a country from the list.";
 
   if (!v("firstName")) errors.firstName = "Enter your first name.";
   if (!v("lastName")) errors.lastName = "Enter your last name.";
   if (!v("address1")) errors.address1 = "Enter your street address.";
-  if (!v("state")) errors.state = "Enter or choose your state.";
-  else if (!stateCodeFor(v("state"))) errors.state = "Choose a US state from the list, like Texas or TX.";
+
+  // Countries without a state list (or while it loads) leave the state to the server's check.
+  if (countryCode && states?.length) {
+    if (!v("state")) errors.state = "Choose your state.";
+    else if (!matchPlace(states, v("state"))) errors.state = "Choose a state from the list for this country.";
+  }
   if (!v("city")) errors.city = "Enter or choose your city.";
 
-  if (!v("zip")) errors.zip = "Enter your ZIP code.";
-  else if (!/^\d{5}(-\d{4})?$/.test(v("zip"))) errors.zip = "Enter a 5-digit ZIP code, like 33702.";
+  const zip = postalCodeError(rulesFor, v("zip"));
+  if (zip) errors.zip = zip;
 
   if (!agree) errors.agree = "Please accept the terms to place your order.";
   return errors;
+}
+
+type LocationsResponse = { states?: Place[]; cities?: string[] };
+
+/** One request per URL per page load; failed ones are forgotten so they can be retried. */
+const locationRequests = new Map<string, Promise<LocationsResponse>>();
+
+function fetchLocations(url: string): Promise<LocationsResponse> {
+  let request = locationRequests.get(url);
+  if (!request) {
+    request = fetch(url).then((response) => {
+      if (!response.ok) throw new Error(`Locations request failed: ${response.status}`);
+      return response.json() as Promise<LocationsResponse>;
+    });
+    request.catch(() => locationRequests.delete(url));
+    locationRequests.set(url, request);
+  }
+  return request;
+}
+
+/** A country's states or a state's cities from /api/locations. `data` is null while loading or after an error. */
+function useLocations(url: string | null) {
+  const [result, setResult] = useState<{ url: string; data: LocationsResponse | null } | null>(null);
+
+  useEffect(() => {
+    if (!url) return;
+    let live = true;
+    fetchLocations(url).then(
+      (data) => {
+        if (live) setResult({ url, data });
+      },
+      () => {
+        if (live) setResult({ url, data: null });
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [url]);
+
+  const current = url && result?.url === url ? result : null;
+  return { data: current?.data ?? null, loading: Boolean(url) && !current };
 }
 
 const paymentIcons: Record<PaymentMethodId, typeof CreditCard> = {
@@ -134,11 +201,14 @@ const stepHeading = "flex items-center gap-3 text-lg font-bold text-foreground";
 const stepNumber =
   "grid size-8 shrink-0 place-items-center rounded-full bg-primary font-sans text-sm font-bold text-white";
 
-export function CheckoutView({ enabledMethods }: { enabledMethods: PaymentMethodId[] }) {
+export function CheckoutView({ enabledMethods, countries }: { enabledMethods: PaymentMethodId[]; countries: Place[] }) {
   const router = useRouter();
   const { items, subtotal, hydrated } = useCart();
   const methods = paymentMethods.filter((method) => enabledMethods.includes(method.id));
-  const [values, setValues] = useState<Values>(emptyValues);
+  const [values, setValues] = useState<Values>(() => ({
+    ...emptyValues,
+    country: countries.find((country) => country.code === DEFAULT_COUNTRY)?.name ?? "",
+  }));
   const [payment, setPayment] = useState<PaymentMethodId>(methods[0]?.id ?? "card");
   const [agree, setAgree] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
@@ -148,16 +218,50 @@ export function CheckoutView({ enabledMethods }: { enabledMethods: PaymentMethod
   const placing = pending || redirecting;
 
   const total = subtotal + site.shipping.cost;
-  const stateCode = stateCodeFor(values.state);
-  const cityOptions = stateCode ? (citiesByState[stateCode] ?? []) : [];
+  // Country → its states → the chosen state's cities.
+  const countryCode = matchPlace(countries, values.country)?.code ?? null;
+  const statesQuery = useLocations(countryCode ? `/api/locations?country=${countryCode}` : null);
+  const states = statesQuery.data?.states ?? null;
+  const stateCode = states ? (matchPlace(states, values.state)?.code ?? null) : null;
+  const citiesQuery = useLocations(
+    countryCode && stateCode ? `/api/locations?country=${countryCode}&state=${encodeURIComponent(stateCode)}` : null,
+  );
+  const cityOptions = citiesQuery.data?.cities ?? [];
+  const stateOptions = states?.map((state) => state.name) ?? [];
+  const stateRequired = statesQuery.loading || stateOptions.length > 0;
+  const postalRules = countryCode ?? DEFAULT_COUNTRY;
   const errorCount = Object.keys(errors).length;
 
+  // The last country and state the shopper settled on. Switching to a different one clears the
+  // fields under it, so a Texas city can't stay behind under Punjab. Going from nothing to a
+  // value (as browser autofill does) keeps what's already there.
+  const settledCountry = useRef<string | null>(DEFAULT_COUNTRY);
+  const settledState = useRef<string | null>(null);
+
   function handleChange(name: keyof Values, value: string) {
-    setValues((current) => ({ ...current, [name]: value }));
-    if (errors[name]) {
+    const cleared: Partial<Values> = {};
+
+    if (name === "country") {
+      const code = matchPlace(countries, value)?.code ?? null;
+      if (code && code !== settledCountry.current) {
+        if (settledCountry.current) Object.assign(cleared, { state: "", city: "" });
+        settledCountry.current = code;
+        settledState.current = null;
+      }
+    } else if (name === "state" && states) {
+      const code = matchPlace(states, value)?.code ?? null;
+      if (code && code !== settledState.current) {
+        if (settledState.current) cleared.city = "";
+        settledState.current = code;
+      }
+    }
+
+    setValues((current) => ({ ...current, ...cleared, [name]: value }));
+    const touched = [name, ...Object.keys(cleared)] as FieldName[];
+    if (touched.some((field) => errors[field])) {
       setErrors((current) => {
         const next = { ...current };
-        delete next[name];
+        for (const field of touched) delete next[field];
         return next;
       });
     }
@@ -167,7 +271,7 @@ export function CheckoutView({ enabledMethods }: { enabledMethods: PaymentMethod
     event.preventDefault();
     if (placing) return;
     setFormError("");
-    const found = validate(values, agree);
+    const found = validate(values, agree, { countryCode, states });
     setErrors(found);
 
     const firstInvalid = fieldOrder.find((name) => found[name]);
@@ -180,8 +284,8 @@ export function CheckoutView({ enabledMethods }: { enabledMethods: PaymentMethod
     startTransition(async () => {
       const result = await placeOrder({
         ...values,
-        // The server stores the 2-letter code, so "Texas" or "tx" is sent as "TX".
-        state: stateCodeFor(values.state) ?? values.state,
+        // The server checks the state against this country's list and stores "TX" or "Punjab".
+        country: countryCode ?? values.country,
         agree,
         payment,
         lines: items.map(({ product, qty }) => ({ slug: product.slug, qty })),
@@ -298,6 +402,25 @@ export function CheckoutView({ enabledMethods }: { enabledMethods: PaymentMethod
             Shipping address
           </legend>
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
+            {/* Country first (as on Amazon, eBay, Shopify): it decides the state list, city list and postal code rules below. */}
+            <div className="sm:col-span-2">
+              <ComboField
+                id="checkout-country"
+                name="country"
+                label={
+                  <>
+                    Country / Region
+                    <RequiredMark />
+                  </>
+                }
+                autoComplete="country-name"
+                placeholder="Type or choose"
+                options={countries.map((country) => country.name)}
+                value={values.country}
+                error={errors.country}
+                onChange={(value) => handleChange("country", value)}
+              />
+            </div>
             <TextField
               name="firstName"
               label="First name"
@@ -344,19 +467,31 @@ export function CheckoutView({ enabledMethods }: { enabledMethods: PaymentMethod
                 onChange={handleChange}
               />
             </div>
-            {/* State and City: type freely or pick from the suggestion list. */}
+            {/* State comes from the chosen country; City suggestions come from the chosen state (any city can still be typed). */}
             <ComboField
               id="checkout-state"
               name="state"
               label={
                 <>
-                  State
-                  <RequiredMark />
+                  {countryCode === "US" ? "State" : "State / Province"}
+                  {stateRequired ? (
+                    <RequiredMark />
+                  ) : (
+                    <span className="ml-1.5 font-normal text-muted-foreground">(optional)</span>
+                  )}
                 </>
               }
               autoComplete="address-level1"
-              placeholder="Type or choose"
-              options={stateNames}
+              placeholder={
+                !countryCode
+                  ? "Choose a country first"
+                  : statesQuery.loading
+                    ? "Loading…"
+                    : stateOptions.length
+                      ? "Type or choose"
+                      : undefined
+              }
+              options={stateOptions}
               value={values.state}
               error={errors.state}
               onChange={(value) => handleChange("state", value)}
@@ -371,7 +506,15 @@ export function CheckoutView({ enabledMethods }: { enabledMethods: PaymentMethod
                 </>
               }
               autoComplete="address-level2"
-              placeholder={cityOptions.length ? "Type or choose" : undefined}
+              placeholder={
+                !stateCode && stateRequired
+                  ? "Choose a state first"
+                  : citiesQuery.loading
+                    ? "Loading…"
+                    : cityOptions.length
+                      ? "Type or choose"
+                      : undefined
+              }
               options={cityOptions}
               value={values.city}
               error={errors.city}
@@ -379,9 +522,10 @@ export function CheckoutView({ enabledMethods }: { enabledMethods: PaymentMethod
             />
             <TextField
               name="zip"
-              label="ZIP code"
+              label={postalCodeLabel(postalRules)}
+              optional={!postalCodeRequired(postalRules)}
               autoComplete="postal-code"
-              inputMode="numeric"
+              inputMode={postalRules === "US" ? "numeric" : "text"}
               value={values.zip}
               error={errors.zip}
               onChange={handleChange}

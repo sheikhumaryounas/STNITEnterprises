@@ -49,7 +49,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   // PGlite (local development database) ships WebAssembly files; load it from node_modules as-is.
-  serverExternalPackages: ["@electric-sql/pglite"],
+  // country-state-city: ~9 MB of address data, read from node_modules instead of bundled.
+  serverExternalPackages: ["@electric-sql/pglite", "country-state-city"],
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

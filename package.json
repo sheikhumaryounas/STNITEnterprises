@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/bootstrap-owner.mjs && next build --webpack",
+    "build": "node scripts/migrate.mjs && node scripts/bootstrap-owner.mjs && next build --webpack",
     "start": "next start",
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.16",
+    "country-state-city": "^3.2.1",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.72.0",
     "next": "16.4.6",

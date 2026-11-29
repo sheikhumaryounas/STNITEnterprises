@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { OrderConfirmationView, OrderNotFound } from "@/components/order-confirmation-view";
+import { cityLine } from "@/lib/address";
 import { config } from "@/server/env";
+import { countryName } from "@/server/locations";
 import { getOrderByAccessToken, markOrderPaid } from "@/server/orders";
 import { stripe } from "@/server/stripe";
 
@@ -74,7 +76,7 @@ async function OrderDetails({ searchParams }: { searchParams: PageProps<"/order-
         lastName: order.lastName,
         email: order.email,
         notes: order.notes,
-        addressLines: [order.company, order.address1, order.address2, `${order.city}, ${order.state} ${order.zip}`].filter(
+        addressLines: [order.company, order.address1, order.address2, cityLine(order), countryName(order.country)].filter(
           (line): line is string => Boolean(line),
         ),
         subtotalCents: order.subtotalCents,

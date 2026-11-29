@@ -4,6 +4,7 @@ import { CheckoutView } from "@/components/checkout-view";
 import { Breadcrumbs } from "@/components/page-banner";
 import type { PaymentMethodId } from "@/lib/order";
 import { config } from "@/server/env";
+import { countries } from "@/server/locations";
 
 export const metadata: Metadata = {
   title: "Checkout",
@@ -25,7 +26,7 @@ export default function CheckoutPage() {
           <Lock aria-hidden="true" className="size-6 text-primary" />
           Secure checkout
         </h1>
-        <CheckoutView enabledMethods={enabledMethods} />
+        <CheckoutView enabledMethods={enabledMethods} countries={countries()} />
       </div>
     </div>
   );

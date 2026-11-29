@@ -1,0 +1,1 @@
+ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "country" text DEFAULT 'US' NOT NULL;
