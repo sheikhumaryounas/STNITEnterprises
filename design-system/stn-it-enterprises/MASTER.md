@@ -89,7 +89,7 @@ Rules: never white text on `brand`; on light hero use `foreground`/`primary-hove
 ## Motion
 
 150–700ms, `--ease-out-soft`, all disabled under `prefers-reduced-motion`. Card image zoom
-(1.06), hero product slideshow (crossfade, 6s progress bars that pause on hover/focus/hidden tab, pause button, swipe), drawer slides, flyout fade, toast drop-in,
+(1.06), hero campaign slideshow (one bold themed panel per category with a collage of product cards; headline words blur in one by one, cards fly in, float and follow the mouse, glows drift; crossfade, 7s progress bars that pause on keyboard focus/hidden tab, pause button, swipe; hero entrance animations may run up to ~1.1s), drawer slides, flyout fade, toast drop-in,
 cart badge pop, scroll reveal on home sections (CSS `animation-timeline: view()`, no JS, so no
 hydration mismatches).
 
