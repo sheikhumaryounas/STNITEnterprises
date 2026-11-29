@@ -5,6 +5,7 @@
 // Usage (with a local PGlite database, stop `npm run dev` first):
 //   npm run sample-reviews             -> add sample reviews (re-running replaces them)
 //   npm run sample-reviews -- --remove -> delete all sample reviews and sample accounts
+//   add --prune to either -> also delete reviews and cart/wishlist items for products no longer in the catalogue
 // A hosted PostgreSQL database (e.g. the Vercel/Neon one) also needs --live, on purpose:
 //   DATABASE_URL=postgres://... npm run sample-reviews -- --live
 //   DATABASE_URL=postgres://... npm run sample-reviews -- --live --remove
@@ -38,6 +39,29 @@ const SAMPLE_DOMAIN = "@sample.invalid";
 
 // Always start clean so re-running doesn't pile up duplicates.
 await db.query(`delete from users where email like $1`, [`%${SAMPLE_DOMAIN}`]);
+
+// --prune: drop data that points at products no longer in the catalogue (all reviews on them,
+// and those items in carts, saved-for-later and wishlists). Orders are kept as history.
+if (process.argv.includes("--prune")) {
+  const slugs = products.map((product) => product.slug);
+  const gone = await db.query(`delete from reviews where product_slug <> all($1::text[]) returning product_slug`, [slugs]);
+  const lists = await db.query(
+    `update shopping_lists set
+       cart = coalesce((select jsonb_agg(line) from jsonb_array_elements(cart) line where line->>'slug' = any($1::text[])), '[]'::jsonb),
+       saved = coalesce((select jsonb_agg(s) from jsonb_array_elements_text(saved) s where s = any($1::text[])), '[]'::jsonb)::jsonb,
+       wishlist = coalesce((select jsonb_agg(s) from jsonb_array_elements_text(wishlist) s where s = any($1::text[])), '[]'::jsonb)::jsonb
+     where exists (select 1 from jsonb_array_elements(cart) line where not (line->>'slug' = any($1::text[])))
+        or exists (select 1 from jsonb_array_elements_text(saved) s where not (s = any($1::text[])))
+        or exists (select 1 from jsonb_array_elements_text(wishlist) s where not (s = any($1::text[])))
+     returning user_id`,
+    [slugs],
+  );
+  const oldOrders = await db.query(`select count(*)::int as n from order_items where product_slug <> all($1::text[])`, [slugs]);
+  console.log(
+    `Pruned old products: ${gone.rows.length} review(s) deleted, ${lists.rows.length} cart/wishlist(s) cleaned. ` +
+      `${oldOrders.rows[0].n} order line(s) for old products kept as order history.`,
+  );
+}
 if (process.argv.includes("--remove")) {
   console.log("Removed all sample reviews.");
   await db.close();
@@ -66,9 +90,6 @@ const texts = {
   3: [
     ["OK overall", "The part works, but it took a while to arrive and tracking updates were slow."],
   ],
-  2: [
-    ["Had to RMA", "First unit had a fault. The RMA process was straightforward and the replacement works."],
-  ],
 };
 
 /** Stable pseudo-random numbers from a string, so the same product always gets the same sample set. */
@@ -94,7 +115,7 @@ for (const product of products) {
   const order = [...people.keys()].sort(() => random() - 0.5).slice(0, count);
   for (const who of order) {
     const roll = random();
-    const rating = roll < 0.55 ? 5 : roll < 0.85 ? 4 : roll < 0.95 ? 3 : 2;
+    const rating = roll < 0.55 ? 5 : roll < 0.85 ? 4 : 3;
     const pool = texts[rating];
     const [title, body] = pool[Math.floor(random() * pool.length)];
     const [first, ...rest] = people[who].split(" ");

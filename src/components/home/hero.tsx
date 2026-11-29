@@ -44,9 +44,9 @@ const campaigns: Campaign[] = [
     mpns: ["QFX5200-32C-AFI", "DCS-7050CX3-32S-F", "8960-F64"],
     theme: {
       tone: "light",
-      base: "#fbcfe8",
-      gradient: "linear-gradient(125deg, #fce7f3 0%, #fbcfe8 60%, #f9a8d4 100%)",
-      glows: ["#ffffff", "#f472b6", "#fdf2f8"],
+      base: "#bbf7d0",
+      gradient: "linear-gradient(125deg, #dcfce7 0%, #bbf7d0 60%, #86efac 100%)",
+      glows: ["#ffffff", "#4ade80", "#f0fdf4"],
     },
   },
   {
@@ -56,9 +56,9 @@ const campaigns: Campaign[] = [
     mpns: ["R4CNN", "74H08"],
     theme: {
       tone: "light",
-      base: "#bbf7d0",
-      gradient: "linear-gradient(125deg, #dcfce7 0%, #bbf7d0 60%, #86efac 100%)",
-      glows: ["#ffffff", "#4ade80", "#f0fdf4"],
+      base: "#fbcfe8",
+      gradient: "linear-gradient(125deg, #fce7f3 0%, #fbcfe8 60%, #f9a8d4 100%)",
+      glows: ["#ffffff", "#f472b6", "#fdf2f8"],
     },
   },
   {
