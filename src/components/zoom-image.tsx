@@ -34,14 +34,6 @@ export function ZoomImage({ image, alt, className = "" }: { image: ProductImage;
           origin ? "scale-[1.9]" : "scale-100"
         }`}
       />
-      <p
-        aria-hidden="true"
-        className={`pointer-events-none absolute bottom-3 left-1/2 hidden -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-[12px] font-medium text-muted-foreground shadow-card transition-opacity duration-200 md:block ${
-          origin ? "opacity-0" : "opacity-100"
-        }`}
-      >
-        Hover to zoom
-      </p>
     </div>
   );
 }
