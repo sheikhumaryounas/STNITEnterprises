@@ -9,7 +9,8 @@ import { site } from "@/lib/site";
  *   (policies.json). The PDF's versions of Terms and Privacy are an unedited template that
  *   still names another company ("talhadomain"), so the website versions are used instead.
  * - FAQs: answers from the current website's FAQ, updated to match the new policies.
- * - Warranty: DRAFT. No warranty text was provided. Have the client supply or approve it.
+ * - Warranty: periods (new 90 days, refurbished 45-60 days, used 30 days) supplied by the client.
+ *   Full terms are still a draft.
  */
 
 export type Block =
@@ -159,9 +160,9 @@ export const supportPages: Record<string, SupportPage> = {
   warranty: {
     title: "Warranty",
     notice:
-      "Our full warranty terms are being finalised. For the warranty on a specific item, contact us before you order and we'll confirm it in writing.",
+      "Want to know the exact warranty on an item? Ask us before you order and we'll put it in writing.",
     blocks: [
-      { type: "p", text: "Warranty coverage depends on the product and its condition (new or refurbished). The warranty that applies to your item is confirmed on your invoice." },
+      { type: "p", text: "New products come with a warranty of 90 days, refurbished products 45 to 60 days, and used products 30 days. The warranty that applies to your item is confirmed on your invoice." },
       { type: "h2", text: "Making a warranty claim" },
       {
         type: "ol",
